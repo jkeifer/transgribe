@@ -1,0 +1,20 @@
+# Disable rules that conflict with SwiftFormat or are too opinionated
+disabled_rules:
+  - trailing_comma
+  - opening_brace
+  - closure_spacing
+  - vertical_whitespace
+  - line_length            # SwiftFormat handles line length via --maxwidth
+  - identifier_name        # Too restrictive on short names and snake_case (e.g., JSON keys)
+  - nesting                # Nested types are fine for scoped enums/structs
+  - function_body_length   # Better enforced via code review
+
+# Paths to include
+included:
+  - Sources
+  - Tests
+
+# Paths to exclude
+excluded:
+  - .build
+  - .swiftpm

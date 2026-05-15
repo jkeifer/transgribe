@@ -1,0 +1,14 @@
+pre-commit:
+  parallel: true
+  commands:
+    swiftformat:
+      glob: "*.swift"
+      run: >
+        swift package plugin --allow-writing-to-package-directory
+        swiftformat {staged_files}
+        && git diff --exit-code {staged_files}
+    swiftlint:
+      glob: "*.swift"
+      run: >
+        swift package plugin swiftlint --
+        --strict {staged_files}

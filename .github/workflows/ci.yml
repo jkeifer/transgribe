@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: SwiftFormat lint
+        run: swift package plugin --allow-writing-to-package-directory swiftformat --lint
+
+      - name: SwiftLint
+        run: swift package plugin swiftlint -- --strict
+
+  test:
+    name: Test
+    needs: lint
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: swift build
+
+      - name: Test
+        run: swift test --enable-code-coverage
+
+      - name: Export coverage
+        run: |
+          BIN=$(swift build --show-bin-path)
+          xcrun llvm-cov export \
+            "$BIN/TransgribeCorePackageTests.xctest/Contents/MacOS/TransgribeCorePackageTests" \
+            -instr-profile "$(find .build -name default.profdata -type f)" \
+            -format lcov > coverage.lcov
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: coverage.lcov
