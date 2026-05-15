@@ -13,11 +13,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: SwiftFormat lint
-        run: swift package plugin --allow-writing-to-package-directory swiftformat --lint
+      - name: Install lefthook
+        run: brew install lefthook
 
-      - name: SwiftLint
-        run: swift package plugin swiftlint -- --strict
+      - name: Lint
+        run: lefthook run pre-commit --all-files
 
   test:
     name: Test

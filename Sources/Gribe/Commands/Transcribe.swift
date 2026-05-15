@@ -29,18 +29,48 @@ struct TranscribeCommand: AsyncParsableCommand {
     @Flag(inversion: .prefixedNo, help: "Include model markup in output (e.g. [MUSIC], [BLANK_AUDIO]).")
     var includeMarkup: Bool = false
 
-    // swiftlint:disable:next function_body_length
     func run() async throws {
         let logger = Logger(level: verbose, showProgress: progress)
-        // Validate format
+        let outputFormat = try resolveOutputFormat()
+        let fileURL = try resolveFileURL()
+        let modelId = try resolveModelId(logger: logger)
+
+        // Set up pipeline
+        let source = FileAudioSource(url: fileURL)
+        let backend = WhisperKitBackend(logger: logger, stripMarkup: !includeMarkup)
+        let transcriber = Transcriber(backend: backend)
+
+        // Run transcription
+        let result = try await runTranscription(
+            transcriber: transcriber,
+            source: source,
+            modelId: modelId,
+            fileURL: fileURL,
+            logger: logger
+        )
+
+        // Warn on empty transcription
+        if result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            logger.info("[gribe] warning: transcription produced no text — the audio may be silent or unrecognizable\n")
+        }
+
+        // Format and print output
+        let formatter = OutputFormatter()
+        let formatted = try formatter.format(result, as: outputFormat)
+        print(formatted)
+    }
+
+    private func resolveOutputFormat() throws -> OutputFormat {
         guard let outputFormat = OutputFormat(rawValue: format) else {
             throw ValidationError(
                 "Unknown format '\(format)'. Available: "
                     + OutputFormat.allCases.map(\.rawValue).joined(separator: ", ")
             )
         }
+        return outputFormat
+    }
 
-        // Resolve file path
+    private func resolveFileURL() throws -> URL {
         let filePath: String = if file.hasPrefix("/") || file.hasPrefix("~") {
             NSString(string: file).expandingTildeInPath
         } else {
@@ -52,7 +82,6 @@ struct TranscribeCommand: AsyncParsableCommand {
             throw ValidationError("File not found: \(filePath)")
         }
 
-        // Validate audio format
         let ext = fileURL.pathExtension.lowercased()
         guard AudioFormat.from(extension: ext) != nil else {
             throw ValidationError(
@@ -61,35 +90,38 @@ struct TranscribeCommand: AsyncParsableCommand {
             )
         }
 
-        // Resolve model
-        let modelId: String
+        return fileURL
+    }
+
+    private func resolveModelId(logger: Logger) throws -> String {
         if let specified = model {
             guard ModelRegistry.model(forId: specified) != nil else {
                 let available = ModelRegistry.availableModels.map(\.id).joined(separator: ", ")
                 throw ValidationError("Unknown model '\(specified)'. Available: \(available)")
             }
-            modelId = specified
-        } else {
-            guard let best = ModelRegistry.bestDownloadedModel() else {
-                throw ValidationError(
-                    "No models downloaded. Run 'gribe models download <model-id>' first.\n"
-                        + "Available models: \(ModelRegistry.availableModels.map(\.id).joined(separator: ", "))"
-                )
-            }
-            modelId = best.id
-            logger.info("[gribe] using model: \(modelId)\n")
+            return specified
         }
 
-        // Set up pipeline
-        let source = FileAudioSource(url: fileURL)
-        let backend = WhisperKitBackend(logger: logger, stripMarkup: !includeMarkup)
-        let transcriber = Transcriber(backend: backend)
+        guard let best = ModelRegistry.bestDownloadedModel() else {
+            throw ValidationError(
+                "No models downloaded. Run 'gribe models download <model-id>' first.\n"
+                    + "Available models: \(ModelRegistry.availableModels.map(\.id).joined(separator: ", "))"
+            )
+        }
+        logger.info("[gribe] using model: \(best.id)\n")
+        return best.id
+    }
 
-        // Run transcription
+    private func runTranscription(
+        transcriber: Transcriber,
+        source: FileAudioSource,
+        modelId: String,
+        fileURL: URL,
+        logger: Logger
+    ) async throws -> TranscriptionResult {
         let isTTY = logger.isTTY
-        let result: TranscriptionResult
         do {
-            result = try await transcriber.transcribe(
+            return try await transcriber.transcribe(
                 source: source,
                 modelId: modelId,
                 language: language,
@@ -115,16 +147,5 @@ struct TranscribeCommand: AsyncParsableCommand {
             logger.progressDone()
             throw ValidationError("\(error.localizedDescription)")
         }
-        logger.progressDone()
-
-        // Warn on empty transcription
-        if result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            logger.info("[gribe] warning: transcription produced no text — the audio may be silent or unrecognizable\n")
-        }
-
-        // Format and print output
-        let formatter = OutputFormatter()
-        let formatted = try formatter.format(result, as: outputFormat)
-        print(formatted)
     }
 }

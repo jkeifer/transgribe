@@ -131,7 +131,10 @@ swift package plugin --allow-writing-to-package-directory swiftformat --lint
 swift package plugin --allow-writing-to-package-directory swiftformat
 
 # Run SwiftLint manually
-swift package plugin swiftlint -- --strict
+swift package plugin --allow-writing-to-package-directory swiftlint -- --strict
+
+# Run all checks (same as CI)
+lefthook run pre-commit --all-files
 ```
 
 ### Tests

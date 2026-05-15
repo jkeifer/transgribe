@@ -10,5 +10,5 @@ pre-commit:
     swiftlint:
       glob: "*.swift"
       run: >
-        swift package plugin swiftlint --
+        swift package plugin --allow-writing-to-package-directory swiftlint --
         --strict {staged_files}

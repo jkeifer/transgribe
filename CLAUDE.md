@@ -137,7 +137,7 @@ swift package plugin --allow-writing-to-package-directory swiftformat --lint
 swift package plugin --allow-writing-to-package-directory swiftformat
 
 # Run SwiftLint manually
-swift package plugin swiftlint -- --strict
+swift package plugin --allow-writing-to-package-directory swiftlint -- --strict
 ```
 
 ## Pre-commit Verification (Lefthook)
@@ -151,6 +151,12 @@ lefthook install
 
 Config: `lefthook.yml`. SwiftFormat runs in fix mode but does NOT re-stage files — if formatting changes are needed, the commit is blocked and you review the changes with `git diff`.
 
+To run the same checks against all files (as CI does):
+
+```bash
+lefthook run pre-commit --all-files
+```
+
 ## Version Injection
 
 The version string comes from git tags via a local `GitInfoPlugin` SPM build tool plugin (in `Plugins/GitInfoPlugin/`). It runs `git describe --tags --always` and generates a `GitInfo.swift` file with a `GitInfo.tag` constant. To set the version, create a git tag (e.g., `git tag v0.1.0`).
@@ -160,13 +166,13 @@ The version string comes from git tags via a local `GitInfoPlugin` SPM build too
 ### CI (`.github/workflows/ci.yml`)
 
 Runs on push to `main` and pull requests targeting `main`:
-1. **Lint job**: SwiftFormat (lint mode) + SwiftLint (strict mode) on `macos-15`
+1. **Lint job**: installs lefthook, runs `lefthook run pre-commit --all-files` on `macos-26`
 2. **Test job**: `swift build` + `swift test` with code coverage upload to Codecov (depends on lint passing)
 
 ### Release (`.github/workflows/release.yml`)
 
 Runs on GitHub release publish:
-1. Builds release binary on `macos-15`
+1. Builds release binary on `macos-26`
 2. Packages as `gribe-macos-arm64.tar.gz`
 3. Attaches to the GitHub release
 
