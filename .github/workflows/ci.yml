@@ -36,7 +36,7 @@ jobs:
         run: |
           BIN=$(swift build --show-bin-path)
           xcrun llvm-cov export \
-            "$BIN/TransgribeCorePackageTests.xctest/Contents/MacOS/TransgribeCorePackageTests" \
+            "$BIN/TransgribePackageTests.xctest/Contents/MacOS/TransgribePackageTests" \
             -instr-profile "$(find .build -name default.profdata -type f)" \
             -format lcov > coverage.lcov
 
