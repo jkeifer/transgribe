@@ -38,6 +38,7 @@ jobs:
           xcrun llvm-cov export \
             "$BIN/TransgribePackageTests.xctest/Contents/MacOS/TransgribePackageTests" \
             -instr-profile "$(find .build -name default.profdata -type f)" \
+            --ignore-filename-regex '.build/' \
             -format lcov > coverage.lcov
 
       - name: Upload coverage
