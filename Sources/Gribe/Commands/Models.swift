@@ -62,12 +62,12 @@ struct DownloadModel: AsyncParsableCommand {
             throw ValidationError("Unknown model '\(modelId)'. Available: \(available)")
         }
 
-        if ModelRegistry.status(of: model) == .downloaded && !force {
+        if ModelRegistry.status(of: model) == .downloaded, !force {
             print("Model '\(modelId)' is already downloaded. Use --force to re-download.")
             return
         }
 
-        if force && ModelRegistry.status(of: model) == .downloaded {
+        if force, ModelRegistry.status(of: model) == .downloaded {
             try ModelRegistry.removeModel(model)
             logger.info("[gribe] removed existing model '\(modelId)'\n")
         }

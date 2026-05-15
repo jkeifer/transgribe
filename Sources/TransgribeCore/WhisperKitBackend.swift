@@ -13,7 +13,9 @@ public actor WhisperKitBackend: TranscriptionBackend {
         self.stripMarkup = stripMarkup
     }
 
-    public nonisolated var name: String { "WhisperKit" }
+    public nonisolated var name: String {
+        "WhisperKit"
+    }
 
     public var isModelLoaded: Bool {
         whisperKit != nil
@@ -26,9 +28,9 @@ public actor WhisperKitBackend: TranscriptionBackend {
         public var errorDescription: String? {
             switch self {
             case .notLoaded:
-                return "No model is loaded. Call loadModel() first."
-            case .transcriptionFailed(let msg):
-                return "Transcription failed: \(msg)"
+                "No model is loaded. Call loadModel() first."
+            case let .transcriptionFailed(msg):
+                "Transcription failed: \(msg)"
             }
         }
     }
@@ -73,19 +75,21 @@ public actor WhisperKitBackend: TranscriptionBackend {
         logger.info("[whisperkit] model ready: \(modelInfo.whisperKitModel)\n")
     }
 
-    public func transcribe(audioURL: URL, onProgress: (@Sendable (Int) -> Void)? = nil) async throws -> RawTranscriptionResult {
+    public func transcribe(
+        audioURL: URL,
+        onProgress: (@Sendable (Int) -> Void)? = nil
+    ) async throws -> RawTranscriptionResult {
         guard let whisperKit else { throw BackendError.notLoaded }
 
         let decodeOptions = DecodingOptions(skipSpecialTokens: stripMarkup)
 
-        let callback: TranscriptionCallback?
-        if let onProgress {
-            callback = { progress in
+        let callback: TranscriptionCallback? = if let onProgress {
+            { progress in
                 onProgress(progress.windowId)
                 return true
             }
         } else {
-            callback = nil
+            nil
         }
 
         let start = CFAbsoluteTimeGetCurrent()

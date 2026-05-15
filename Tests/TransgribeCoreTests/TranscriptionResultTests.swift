@@ -4,7 +4,6 @@ import Testing
 
 @Suite("TranscriptionResult")
 struct TranscriptionResultTests {
-
     @Test("TranscriptionSegment is Codable")
     func segmentCodable() throws {
         let segment = TranscriptionSegment(start: 1.5, end: 3.2, text: "Hello")

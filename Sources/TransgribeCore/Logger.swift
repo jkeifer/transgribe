@@ -16,7 +16,7 @@ public final class Logger: Sendable {
     public init(level: Int = 0, showProgress: Bool = true) {
         self.level = level
         self.showProgress = showProgress
-        self.isTTY = isatty(STDERR_FILENO) != 0
+        isTTY = isatty(STDERR_FILENO) != 0
     }
 
     /// Log a message at level 1 (shown with `-v` or higher).

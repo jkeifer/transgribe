@@ -31,12 +31,12 @@ public enum AudioSourceError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .fileNotFound(let path):
-            return "Audio file not found: \(path)"
-        case .unsupportedFormat(let ext):
-            return "Unsupported audio format: \(ext). Supported: \(AudioFormat.supportedExtensions.joined(separator: ", "))"
-        case .conversionFailed(let msg):
-            return "Audio conversion failed: \(msg)"
+        case let .fileNotFound(path):
+            "Audio file not found: \(path)"
+        case let .unsupportedFormat(ext):
+            "Unsupported audio format: \(ext). Supported: \(AudioFormat.supportedExtensions.joined(separator: ", "))"
+        case let .conversionFailed(msg):
+            "Audio conversion failed: \(msg)"
         }
     }
 }
@@ -47,16 +47,16 @@ public final class FileAudioSource: AudioSource, @unchecked Sendable {
     private var tempFileURL: URL?
 
     public init(path: String) {
-        self.fileURL = URL(fileURLWithPath: path).standardizedFileURL
+        fileURL = URL(fileURLWithPath: path).standardizedFileURL
     }
 
     public init(url: URL) {
-        self.fileURL = url.standardizedFileURL
+        fileURL = url.standardizedFileURL
     }
 
     public func loadAudio() async throws -> URL {
-        let fm = FileManager.default
-        guard fm.fileExists(atPath: fileURL.path) else {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: fileURL.path) else {
             throw AudioSourceError.fileNotFound(fileURL.path)
         }
 
@@ -68,7 +68,7 @@ public final class FileAudioSource: AudioSource, @unchecked Sendable {
         // If already a WAV, check if it's already 16kHz mono — if so, use directly
         if ext == "wav", let sourceFile = try? AVAudioFile(forReading: fileURL) {
             let format = sourceFile.processingFormat
-            if format.sampleRate == 16000 && format.channelCount == 1 {
+            if format.sampleRate == 16000, format.channelCount == 1 {
                 return fileURL
             }
         }
@@ -84,6 +84,7 @@ public final class FileAudioSource: AudioSource, @unchecked Sendable {
         tempFileURL = nil
     }
 
+    // swiftlint:disable:next function_body_length
     private func convertTo16kHzMonoWAV(_ inputURL: URL) async throws -> URL {
         let sourceFile: AVAudioFile
         do {

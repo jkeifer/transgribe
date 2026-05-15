@@ -3,7 +3,6 @@ import Testing
 
 @Suite("AudioSource")
 struct AudioSourceTests {
-
     @Test("AudioFormat recognizes supported extensions")
     func supportedFormats() {
         #expect(AudioFormat.from(extension: "wav") == .wav)

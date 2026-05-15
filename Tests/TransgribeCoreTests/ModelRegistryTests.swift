@@ -3,7 +3,6 @@ import Testing
 
 @Suite("ModelRegistry")
 struct ModelRegistryTests {
-
     @Test("all models have unique IDs")
     func uniqueIds() {
         let ids = ModelRegistry.availableModels.map(\.id)

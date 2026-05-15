@@ -22,7 +22,14 @@ public struct TranscriptionResult: Sendable {
     public let segments: [TranscriptionSegment]
     public let text: String
 
-    public init(file: String, model: String, language: String, durationSeconds: Double, segments: [TranscriptionSegment], text: String) {
+    public init(
+        file: String,
+        model: String,
+        language: String,
+        durationSeconds: Double,
+        segments: [TranscriptionSegment],
+        text: String
+    ) {
         self.file = file
         self.model = model
         self.language = language

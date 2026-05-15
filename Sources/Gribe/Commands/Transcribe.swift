@@ -29,19 +29,22 @@ struct TranscribeCommand: AsyncParsableCommand {
     @Flag(inversion: .prefixedNo, help: "Include model markup in output (e.g. [MUSIC], [BLANK_AUDIO]).")
     var includeMarkup: Bool = false
 
+    // swiftlint:disable:next function_body_length
     func run() async throws {
         let logger = Logger(level: verbose, showProgress: progress)
         // Validate format
         guard let outputFormat = OutputFormat(rawValue: format) else {
-            throw ValidationError("Unknown format '\(format)'. Available: \(OutputFormat.allCases.map(\.rawValue).joined(separator: ", "))")
+            throw ValidationError(
+                "Unknown format '\(format)'. Available: "
+                    + OutputFormat.allCases.map(\.rawValue).joined(separator: ", ")
+            )
         }
 
         // Resolve file path
-        let filePath: String
-        if file.hasPrefix("/") || file.hasPrefix("~") {
-            filePath = NSString(string: file).expandingTildeInPath
+        let filePath: String = if file.hasPrefix("/") || file.hasPrefix("~") {
+            NSString(string: file).expandingTildeInPath
         } else {
-            filePath = FileManager.default.currentDirectoryPath + "/" + file
+            FileManager.default.currentDirectoryPath + "/" + file
         }
 
         let fileURL = URL(fileURLWithPath: filePath)
@@ -53,7 +56,8 @@ struct TranscribeCommand: AsyncParsableCommand {
         let ext = fileURL.pathExtension.lowercased()
         guard AudioFormat.from(extension: ext) != nil else {
             throw ValidationError(
-                "Unsupported audio format: .\(ext). Supported: \(AudioFormat.supportedExtensions.joined(separator: ", "))"
+                "Unsupported audio format: .\(ext). Supported: "
+                    + AudioFormat.supportedExtensions.joined(separator: ", ")
             )
         }
 
@@ -69,7 +73,7 @@ struct TranscribeCommand: AsyncParsableCommand {
             guard let best = ModelRegistry.bestDownloadedModel() else {
                 throw ValidationError(
                     "No models downloaded. Run 'gribe models download <model-id>' first.\n"
-                    + "Available models: \(ModelRegistry.availableModels.map(\.id).joined(separator: ", "))"
+                        + "Available models: \(ModelRegistry.availableModels.map(\.id).joined(separator: ", "))"
                 )
             }
             modelId = best.id

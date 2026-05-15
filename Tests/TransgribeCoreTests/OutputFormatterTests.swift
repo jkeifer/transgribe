@@ -21,8 +21,8 @@ struct OutputFormatterTests {
         let formatter = OutputFormatter()
         let output = try formatter.format(sampleResult, as: .json)
 
-        let data = output.data(using: .utf8)!
-        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        let data = try #require(output.data(using: .utf8))
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 
         #expect(json["file"] as? String == "test.wav")
         #expect(json["model"] as? String == "whisper-tiny.en")
@@ -30,7 +30,7 @@ struct OutputFormatterTests {
         #expect(json["duration_seconds"] as? Double == 12.5)
         #expect(json["text"] as? String == "Hello, world. This is a test.")
 
-        let segments = json["segments"] as! [[String: Any]]
+        let segments = try #require(json["segments"] as? [[String: Any]])
         #expect(segments.count == 2)
         #expect(segments[0]["start"] as? Double == 0.0)
         #expect(segments[0]["end"] as? Double == 4.2)
@@ -56,8 +56,8 @@ struct OutputFormatterTests {
         )
         let formatter = OutputFormatter()
         let output = try formatter.format(result, as: .json)
-        let data = output.data(using: .utf8)!
-        let json = try JSONSerialization.jsonObject(with: data) as! [String: Any]
+        let data = try #require(output.data(using: .utf8))
+        let json = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         #expect((json["segments"] as? [[String: Any]])?.isEmpty == true)
         #expect(json["text"] as? String == "")
     }

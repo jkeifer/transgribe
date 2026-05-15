@@ -8,33 +8,32 @@ public enum OutputFormat: String, Sendable, CaseIterable {
 
 /// Formats transcription results for output.
 public struct OutputFormatter: Sendable {
-
     public init() {}
 
     /// Format a transcription result in the specified format.
     public func format(_ result: TranscriptionResult, as format: OutputFormat) throws -> String {
         switch format {
         case .json:
-            return try formatJSON(result)
+            try formatJSON(result)
         case .text:
-            return formatText(result)
+            formatText(result)
         }
     }
 
     private func formatJSON(_ result: TranscriptionResult) throws -> String {
+        struct SegmentOutput: Encodable {
+            let start: Double
+            let end: Double
+            let text: String
+        }
+
         struct JSONOutput: Encodable {
             let file: String
             let model: String
             let language: String
-            let duration_seconds: Double
+            let duration_seconds: Double // swiftlint:disable:this identifier_name
             let segments: [SegmentOutput]
             let text: String
-
-            struct SegmentOutput: Encodable {
-                let start: Double
-                let end: Double
-                let text: String
-            }
         }
 
         let output = JSONOutput(
@@ -43,7 +42,7 @@ public struct OutputFormatter: Sendable {
             language: result.language,
             duration_seconds: result.durationSeconds,
             segments: result.segments.map {
-                JSONOutput.SegmentOutput(start: $0.start, end: $0.end, text: $0.text)
+                SegmentOutput(start: $0.start, end: $0.end, text: $0.text)
             },
             text: result.text
         )

@@ -16,9 +16,9 @@ public struct Transcriber: Sendable {
         public var errorDescription: String? {
             switch self {
             case .noModelDownloaded:
-                return "No model is downloaded. Run 'gribe models download <model-id>' first."
+                "No model is downloaded. Run 'gribe models download <model-id>' first."
             case .audioDurationUnavailable:
-                return "Could not determine audio duration."
+                "Could not determine audio duration."
             }
         }
     }
@@ -50,14 +50,13 @@ public struct Transcriber: Sendable {
         // Whisper processes audio in 30-second windows
         let totalWindows = max(Int(ceil(duration / 30.0)), 1)
 
-        let onWindowProgress: (@Sendable (Int) -> Void)?
-        if let transcriptionProgress {
-            onWindowProgress = { windowId in
+        let onWindowProgress: (@Sendable (Int) -> Void)? = if let transcriptionProgress {
+            { windowId in
                 let fraction = min(Double(windowId + 1) / Double(totalWindows), 1.0)
                 transcriptionProgress(fraction)
             }
         } else {
-            onWindowProgress = nil
+            nil
         }
 
         // Transcribe
