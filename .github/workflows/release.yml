@@ -14,15 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-tags: true
+          fetch-depth: 0
 
       - name: Build release binary
         run: swift build -c release
 
-      - name: Package binary
-        run: tar czf gribe-macos-arm64.tar.gz -C "$(swift build -c release --show-bin-path)" gribe
-
       - name: Upload release asset
         uses: softprops/action-gh-release@v2
         with:
-          files: gribe-macos-arm64.tar.gz
+          files: ${{ github.workspace }}/.build/release/gribe

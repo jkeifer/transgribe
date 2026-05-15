@@ -10,7 +10,15 @@ A macOS CLI tool for transcribing audio recordings locally using [WhisperKit](ht
 
 ## Installation
 
-Build from source:
+Download the latest binary from [GitHub Releases](https://github.com/jkeifer/transgribe/releases):
+
+```bash
+curl -L -o gribe https://github.com/jkeifer/transgribe/releases/latest/download/gribe
+chmod +x gribe
+cp gribe /usr/local/bin/
+```
+
+Or build from source:
 
 ```bash
 swift build -c release
