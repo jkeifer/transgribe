@@ -6,7 +6,14 @@ struct ConfigCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "config",
         abstract: "Get and set gribe configuration values.",
-        subcommands: [ConfigList.self, ConfigGet.self, ConfigSet.self, ConfigUnset.self, ConfigPath.self]
+        subcommands: [
+            ConfigList.self,
+            ConfigGet.self,
+            ConfigSet.self,
+            ConfigUnset.self,
+            ConfigPath.self,
+            ConfigKeys.self,
+        ]
     )
 }
 
@@ -97,5 +104,30 @@ struct ConfigPath: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "path", abstract: "Print the config file path.")
     func run() throws {
         print(Config.configFileURL().path)
+    }
+}
+
+struct ConfigKeys: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "keys",
+        abstract: "List valid config keys, their allowed values, and current settings."
+    )
+
+    func run() throws {
+        let config = try Config.load()
+        let modelIds = ModelRegistry.availableModels.map(\.id).joined(separator: " | ")
+        let formats = OutputFormat.allCases.map(\.rawValue).joined(separator: " | ")
+        for key in Config.Key.allCases {
+            let allowed: String = switch key {
+            case .defaultModel: modelIds
+            case .defaultLanguage: "<language code | locale | auto>"
+            case .defaultFormat: formats
+            case .defaultIncludeMarkup: "true | false"
+            }
+            let current = config.value(forKey: key) ?? "(unset)"
+            print("\(key.rawValue)")
+            print("    allowed: \(allowed)")
+            print("    current: \(current)")
+        }
     }
 }
