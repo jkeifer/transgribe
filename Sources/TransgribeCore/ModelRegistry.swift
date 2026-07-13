@@ -1,5 +1,11 @@
 import Foundation
 
+/// Parakeet TDT model version, decoupled from FluidAudio's `AsrModelVersion`.
+public enum ParakeetVersion: String, Sendable, Equatable {
+    case v2 // swiftlint:disable:this identifier_name
+    case v3 // swiftlint:disable:this identifier_name
+}
+
 /// The engine that runs a given model.
 public enum TranscriptionEngine: Sendable, Equatable {
     case whisperKit(variant: String)
