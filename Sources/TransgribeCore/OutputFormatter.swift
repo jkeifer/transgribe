@@ -6,6 +6,37 @@ public enum OutputFormat: String, Sendable, CaseIterable {
     case text
 }
 
+private struct SegmentOutput: Encodable {
+    let start: Double
+    let end: Double
+    let text: String
+}
+
+private struct JSONOutput: Encodable {
+    let file: String
+    let model: String
+    let language: String?
+    let durationSeconds: Double
+    let segments: [SegmentOutput]
+    let text: String
+
+    enum CodingKeys: String, CodingKey {
+        case file, model, language
+        case durationSeconds = "duration_seconds"
+        case segments, text
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(file, forKey: .file)
+        try container.encode(model, forKey: .model)
+        try container.encode(language, forKey: .language)
+        try container.encode(durationSeconds, forKey: .durationSeconds)
+        try container.encode(segments, forKey: .segments)
+        try container.encode(text, forKey: .text)
+    }
+}
+
 /// Formats transcription results for output.
 public struct OutputFormatter: Sendable {
     public init() {}
@@ -21,26 +52,11 @@ public struct OutputFormatter: Sendable {
     }
 
     private func formatJSON(_ result: TranscriptionResult) throws -> String {
-        struct SegmentOutput: Encodable {
-            let start: Double
-            let end: Double
-            let text: String
-        }
-
-        struct JSONOutput: Encodable {
-            let file: String
-            let model: String
-            let language: String
-            let duration_seconds: Double // swiftlint:disable:this identifier_name
-            let segments: [SegmentOutput]
-            let text: String
-        }
-
         let output = JSONOutput(
             file: result.file,
             model: result.model,
             language: result.language,
-            duration_seconds: result.durationSeconds,
+            durationSeconds: result.durationSeconds,
             segments: result.segments.map {
                 SegmentOutput(start: $0.start, end: $0.end, text: $0.text)
             },

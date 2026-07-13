@@ -51,8 +51,7 @@ struct TranscribeCommand: AsyncParsableCommand {
             source: source,
             modelId: modelId,
             fileURL: fileURL,
-            logger: logger,
-            language: resolvedLanguage
+            logger: logger
         )
 
         if result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -122,21 +121,18 @@ struct TranscribeCommand: AsyncParsableCommand {
         return selected.id
     }
 
-    // swiftlint:disable:next function_parameter_count
     private func runTranscription(
         transcriber: Transcriber,
         source: FileAudioSource,
         modelId: String,
         fileURL: URL,
-        logger: Logger,
-        language: String
+        logger: Logger
     ) async throws -> TranscriptionResult {
         let isTTY = logger.isTTY
         do {
             return try await transcriber.transcribe(
                 source: source,
                 modelId: modelId,
-                language: language,
                 originalFile: fileURL.lastPathComponent,
                 transcriptionProgress: { fraction in
                     if isTTY {

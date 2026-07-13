@@ -61,4 +61,15 @@ struct OutputFormatterTests {
         #expect((json["segments"] as? [[String: Any]])?.isEmpty == true)
         #expect(json["text"] as? String == "")
     }
+
+    @Test("JSON language is null when not detected")
+    func jsonNullLanguage() throws {
+        let result = TranscriptionResult(
+            file: "a.wav", model: "parakeet-v3", language: nil,
+            durationSeconds: 1.0, segments: [], text: "hi"
+        )
+        let json = try OutputFormatter().format(result, as: .json)
+        let object = try #require(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])
+        #expect(object["language"] is NSNull)
+    }
 }

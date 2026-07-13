@@ -17,7 +17,7 @@ public struct TranscriptionSegment: Codable, Sendable {
 public struct TranscriptionResult: Sendable {
     public let file: String
     public let model: String
-    public let language: String
+    public let language: String?
     public let durationSeconds: Double
     public let segments: [TranscriptionSegment]
     public let text: String
@@ -25,7 +25,7 @@ public struct TranscriptionResult: Sendable {
     public init(
         file: String,
         model: String,
-        language: String,
+        language: String?,
         durationSeconds: Double,
         segments: [TranscriptionSegment],
         text: String
