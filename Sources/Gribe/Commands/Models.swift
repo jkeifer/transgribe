@@ -19,7 +19,7 @@ struct ListModels: ParsableCommand {
     func run() throws {
         let models = ModelRegistry.modelsWithStatus()
         let config = (try? Config.load()) ?? Config()
-        let defaultModel = ModelRegistry.effectiveDefaultModel(configuredId: config.defaultModel)
+        let defaultModelId = config.defaultModel
 
         print("Available models:")
         print()
@@ -29,7 +29,7 @@ struct ListModels: ParsableCommand {
 
         for (model, status) in models {
             let statusStr = status == .downloaded ? "[downloaded]" : "[not downloaded]"
-            let defaultStr = (model.id == defaultModel?.id) ? "  (default)" : ""
+            let defaultStr = (model.id == defaultModelId) ? "  (default)" : ""
             let paddedId = model.id.padding(toLength: idWidth, withPad: " ", startingAt: 0)
             let paddedSize = model.sizeLabel.padding(toLength: sizeWidth, withPad: " ", startingAt: 0)
             print("  \(paddedId)  \(paddedSize)  \(statusStr)\(defaultStr)")
