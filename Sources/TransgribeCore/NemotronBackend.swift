@@ -1,6 +1,6 @@
 @preconcurrency import AVFoundation
-import Foundation
 import FluidAudio
+import Foundation
 
 /// Nemotron 3.5 ASR backend using FluidAudio's streaming CoreML manager,
 /// driven in batch (feed the whole file, then finalize).
@@ -15,9 +15,13 @@ public actor NemotronBackend: TranscriptionBackend {
         self.language = language
     }
 
-    public nonisolated var name: String { "Nemotron" }
+    public nonisolated var name: String {
+        "Nemotron"
+    }
 
-    public var isModelLoaded: Bool { manager != nil }
+    public var isModelLoaded: Bool {
+        manager != nil
+    }
 
     public enum BackendError: Error, LocalizedError {
         case notLoaded
@@ -65,12 +69,12 @@ public actor NemotronBackend: TranscriptionBackend {
         let start = CFAbsoluteTimeGetCurrent()
 
         // Feed audio in ~30s chunks so progress advances per window.
-        let chunkSize = 16_000 * 30
+        let chunkSize = 16000 * 30
         var pos = 0
         var windowIndex = 0
         while pos < samples.count {
             let end = min(pos + chunkSize, samples.count)
-            _ = try await manager.process(samples: Array(samples[pos..<end]))
+            _ = try await manager.process(samples: Array(samples[pos ..< end]))
             onProgress?(windowIndex)
             windowIndex += 1
             pos = end
@@ -83,7 +87,7 @@ public actor NemotronBackend: TranscriptionBackend {
         loadedModelId = nil
 
         let elapsed = CFAbsoluteTimeGetCurrent() - start
-        let duration = Double(samples.count) / 16_000.0
+        let duration = Double(samples.count) / 16000.0
         let tokens = timings.map { TimedToken(text: $0.token, start: $0.startTime, end: $0.endTime) }
         let segments = coalesceNemotronSegments(tokens, fullText: text, duration: duration)
 

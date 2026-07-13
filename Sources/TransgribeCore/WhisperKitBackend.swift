@@ -43,7 +43,9 @@ public actor WhisperKitBackend: TranscriptionBackend {
     }
 
     public func loadModel(modelId: String, progress: (@Sendable (Double) -> Void)?) async throws {
-        guard let modelInfo = ModelRegistry.model(forId: modelId), case let .whisperKit(variant) = modelInfo.engine else {
+        guard let modelInfo = ModelRegistry.model(forId: modelId),
+              case let .whisperKit(variant) = modelInfo.engine
+        else {
             throw BackendError.transcriptionFailed("Unknown or non-WhisperKit model: \(modelId)")
         }
 

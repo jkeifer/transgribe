@@ -80,8 +80,8 @@ struct ModelRegistryTests {
     }
 
     @Test("nemotron model directory is under the XDG models dir")
-    func nemotronDirectory() {
-        let model = ModelRegistry.model(forId: "nemotron-3.5-asr")!
+    func nemotronDirectory() throws {
+        let model = try #require(ModelRegistry.model(forId: "nemotron-3.5-asr"))
         let path = ModelRegistry.modelDirectory(for: model).path
         #expect(path.contains("transgribe/models"))
         #expect(path.hasSuffix(ModelRegistry.nemotronRepoFolder))

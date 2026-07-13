@@ -19,18 +19,35 @@ public struct Config: Sendable, Equatable {
 
     // MARK: Typed accessors
 
-    public var defaultModel: String? { values[.defaultModel] }
-    public var defaultLanguage: String? { values[.defaultLanguage] }
-    public var defaultFormat: String? { values[.defaultFormat] }
-    public var defaultIncludeMarkup: Bool? { values[.defaultIncludeMarkup].flatMap(Bool.init) }
+    public var defaultModel: String? {
+        values[.defaultModel]
+    }
+
+    public var defaultLanguage: String? {
+        values[.defaultLanguage]
+    }
+
+    public var defaultFormat: String? {
+        values[.defaultFormat]
+    }
+
+    public var defaultIncludeMarkup: Bool? {
+        values[.defaultIncludeMarkup].flatMap(Bool.init)
+    }
 
     // MARK: Generic access
 
-    public func value(forKey key: Key) -> String? { values[key] }
+    public func value(forKey key: Key) -> String? {
+        values[key]
+    }
 
-    public mutating func setValue(_ value: String, forKey key: Key) { values[key] = value }
+    public mutating func setValue(_ value: String, forKey key: Key) {
+        values[key] = value
+    }
 
-    public mutating func removeValue(forKey key: Key) { values.removeValue(forKey: key) }
+    public mutating func removeValue(forKey key: Key) {
+        values.removeValue(forKey: key)
+    }
 
     public func allSettings() -> [(key: String, value: String)] {
         Key.allCases.compactMap { key in
@@ -45,9 +62,9 @@ public struct Config: Sendable, Equatable {
         for rawLine in text.split(separator: "\n", omittingEmptySubsequences: false) {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") { continue }
-            guard let eq = line.firstIndex(of: "=") else { continue }
-            let keyStr = line[line.startIndex..<eq].trimmingCharacters(in: .whitespaces)
-            let valStr = line[line.index(after: eq)...].trimmingCharacters(in: .whitespaces)
+            guard let separator = line.firstIndex(of: "=") else { continue }
+            let keyStr = line[line.startIndex ..< separator].trimmingCharacters(in: .whitespaces)
+            let valStr = line[line.index(after: separator)...].trimmingCharacters(in: .whitespaces)
             if let key = Key(rawValue: keyStr), !valStr.isEmpty {
                 values[key] = valStr
             }
@@ -62,13 +79,12 @@ public struct Config: Sendable, Equatable {
     // MARK: Paths
 
     public static func configDirectory(base: URL? = nil) -> URL {
-        let root: URL
-        if let base {
-            root = base
+        let root: URL = if let base {
+            base
         } else if let xdg = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"], !xdg.isEmpty {
-            root = URL(fileURLWithPath: xdg)
+            URL(fileURLWithPath: xdg)
         } else {
-            root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config")
+            FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config")
         }
         return root.appendingPathComponent("transgribe")
     }
