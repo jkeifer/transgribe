@@ -38,6 +38,7 @@ public struct ModelRegistry: Sendable {
         ModelInfo(id: "whisper-small.en", engine: .whisperKit(variant: "small.en"), sizeLabel: "~250 MB", estimatedBytes: 250_000_000, qualityRank: 2),
         ModelInfo(id: "whisper-medium.en", engine: .whisperKit(variant: "medium.en"), sizeLabel: "~1.5 GB", estimatedBytes: 1_500_000_000, qualityRank: 3),
         ModelInfo(id: "whisper-large-v3", engine: .whisperKit(variant: "large-v3-v20240930_626MB"), sizeLabel: "~626 MB", estimatedBytes: 626_000_000, qualityRank: 4),
+        ModelInfo(id: "nemotron-3.5-asr", engine: .nemotron(languageCode: "auto", chunkMs: 4480), sizeLabel: "~600 MB", estimatedBytes: 612_000_000, qualityRank: 5),
     ]
 
     /// Resolve the model storage directory following XDG Base Directory Specification.
@@ -96,5 +97,24 @@ public struct ModelRegistry: Sendable {
     /// Return all models with their download status.
     public static func modelsWithStatus() -> [(model: ModelInfo, status: ModelStatus)] {
         availableModels.map { ($0, status(of: $0)) }
+    }
+
+    /// Resolve the effective default model: the configured id if set and downloaded,
+    /// otherwise the highest quality-ranked downloaded model, else nil.
+    public static func effectiveDefaultModel(
+        configuredId: String?,
+        isDownloaded: (ModelInfo) -> Bool
+    ) -> ModelInfo? {
+        if let id = configuredId, let m = model(forId: id), isDownloaded(m) {
+            return m
+        }
+        return availableModels
+            .filter(isDownloaded)
+            .sorted { $0.qualityRank > $1.qualityRank }
+            .first
+    }
+
+    public static func effectiveDefaultModel(configuredId: String?) -> ModelInfo? {
+        effectiveDefaultModel(configuredId: configuredId) { status(of: $0) == .downloaded }
     }
 }
