@@ -2,10 +2,10 @@ import Testing
 @testable import TransgribeCore
 
 @Suite("Nemotron segment coalescing")
-struct NemotronSegmentsTests {
+struct SegmentsTests {
     @Test("empty tokens with text yields one full-span segment")
     func emptyTokens() {
-        let segs = coalesceNemotronSegments([], fullText: "hello world", duration: 4.0)
+        let segs = coalesceSegments([], fullText: "hello world", duration: 4.0)
         #expect(segs.count == 1)
         #expect(segs[0].text == "hello world")
         #expect(segs[0].start == 0)
@@ -14,7 +14,7 @@ struct NemotronSegmentsTests {
 
     @Test("empty tokens and empty text yields no segments")
     func emptyEverything() {
-        #expect(coalesceNemotronSegments([], fullText: "", duration: 4.0).isEmpty)
+        #expect(coalesceSegments([], fullText: "", duration: 4.0).isEmpty)
     }
 
     @Test("splits on sentence-final punctuation, reconstructs word spacing")
@@ -27,7 +27,7 @@ struct NemotronSegmentsTests {
             TimedToken(text: "▁Bye", start: 1.0, end: 1.4),
             TimedToken(text: "!", start: 1.4, end: 1.5),
         ]
-        let segs = coalesceNemotronSegments(tokens, fullText: "Hello there. Bye!", duration: 2.0)
+        let segs = coalesceSegments(tokens, fullText: "Hello there. Bye!", duration: 2.0)
         #expect(segs.count == 2)
         #expect(segs[0].text == "Hello there.")
         #expect(segs[0].start == 0.0)
@@ -43,7 +43,7 @@ struct NemotronSegmentsTests {
             TimedToken(text: "▁no", start: 0.0, end: 0.3),
             TimedToken(text: "▁end", start: 0.3, end: 0.6),
         ]
-        let segs = coalesceNemotronSegments(tokens, fullText: "no end", duration: 1.0)
+        let segs = coalesceSegments(tokens, fullText: "no end", duration: 1.0)
         #expect(segs.count == 1)
         #expect(segs[0].text == "no end")
         #expect(segs[0].end == 0.6)

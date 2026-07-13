@@ -89,7 +89,7 @@ public actor NemotronBackend: TranscriptionBackend {
         let elapsed = CFAbsoluteTimeGetCurrent() - start
         let duration = Double(samples.count) / 16000.0
         let tokens = timings.map { TimedToken(text: $0.token, start: $0.startTime, end: $0.endTime) }
-        let segments = coalesceNemotronSegments(tokens, fullText: text, duration: duration)
+        let segments = coalesceSegments(tokens, fullText: text, duration: duration)
 
         return RawTranscriptionResult(
             segments: segments,
