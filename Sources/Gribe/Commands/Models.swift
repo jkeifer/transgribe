@@ -18,7 +18,8 @@ struct ListModels: ParsableCommand {
 
     func run() throws {
         let models = ModelRegistry.modelsWithStatus()
-        let defaultModel = ModelRegistry.bestDownloadedModel()
+        let config = (try? Config.load()) ?? Config()
+        let defaultModel = ModelRegistry.effectiveDefaultModel(configuredId: config.defaultModel)
 
         print("Available models:")
         print()
