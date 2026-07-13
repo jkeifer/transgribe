@@ -1,5 +1,5 @@
-import Foundation
 import FluidAudio
+import Foundation
 import WhisperKit
 
 /// Downloads WhisperKit models from HuggingFace with progress reporting.
@@ -15,9 +15,9 @@ public struct ModelDownloader: Sendable {
     ) async throws -> URL {
         switch model.engine {
         case .whisperKit:
-            return try await downloadWhisperKit(model: model, progress: progress)
+            try await downloadWhisperKit(model: model, progress: progress)
         case let .nemotron(languageCode, chunkMs):
-            return try await downloadNemotron(languageCode: languageCode, chunkMs: chunkMs, model: model, progress: progress)
+            try await downloadNemotron(languageCode: languageCode, chunkMs: chunkMs, model: model, progress: progress)
         }
     }
 
@@ -26,7 +26,13 @@ public struct ModelDownloader: Sendable {
         progress: (@Sendable (Double, String) -> Void)?
     ) async throws -> URL {
         guard case let .whisperKit(variant) = model.engine else {
-            throw NSError(domain: "ModelDownloader", code: 1, userInfo: [NSLocalizedDescriptionKey: "downloadWhisperKit called with non-WhisperKit model: \(model.id)"])
+            throw NSError(
+                domain: "ModelDownloader",
+                code: 1,
+                userInfo: [
+                    NSLocalizedDescriptionKey: "downloadWhisperKit called with non-WhisperKit model: \(model.id)",
+                ]
+            )
         }
         let totalText = formatBytes(model.estimatedBytes)
         progress?(0.02, "0 MB of \(totalText)")
@@ -63,16 +69,16 @@ public struct ModelDownloader: Sendable {
             languageCode: languageCode,
             chunkMs: chunkMs,
             to: ModelRegistry.modelsDirectory
-        ) { dl in
-            let fraction = min(max(dl.fractionCompleted, 0), 1)
-            let status: String
-            switch dl.phase {
+        ) { downloadProgress in
+            let fraction = min(max(downloadProgress.fractionCompleted, 0), 1)
+            let done = formatBytes(Int64(Double(model.estimatedBytes) * fraction))
+            let status = switch downloadProgress.phase {
             case .listing:
-                status = "listing files"
+                "listing files"
             case let .downloading(completed, total):
-                status = "\(completed)/\(total) files • \(formatBytes(Int64(Double(model.estimatedBytes) * fraction))) of \(totalText)"
+                "\(completed)/\(total) files • \(done) of \(totalText)"
             case let .compiling(name):
-                status = "compiling \(name)"
+                "compiling \(name)"
             }
             progress?(max(fraction, 0.02), status)
         }

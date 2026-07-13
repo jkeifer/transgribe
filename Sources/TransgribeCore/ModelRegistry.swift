@@ -34,11 +34,41 @@ public enum ModelStatus: Sendable {
 public struct ModelRegistry: Sendable {
     /// All available models.
     public static let availableModels: [ModelInfo] = [
-        ModelInfo(id: "whisper-tiny.en", engine: .whisperKit(variant: "tiny.en"), sizeLabel: "~153 MB", estimatedBytes: 153_000_000, qualityRank: 1),
-        ModelInfo(id: "whisper-small.en", engine: .whisperKit(variant: "small.en"), sizeLabel: "~250 MB", estimatedBytes: 250_000_000, qualityRank: 2),
-        ModelInfo(id: "whisper-medium.en", engine: .whisperKit(variant: "medium.en"), sizeLabel: "~1.5 GB", estimatedBytes: 1_500_000_000, qualityRank: 3),
-        ModelInfo(id: "whisper-large-v3", engine: .whisperKit(variant: "large-v3-v20240930_626MB"), sizeLabel: "~626 MB", estimatedBytes: 626_000_000, qualityRank: 4),
-        ModelInfo(id: "nemotron-3.5-asr", engine: .nemotron(languageCode: "auto", chunkMs: 4480), sizeLabel: "~600 MB", estimatedBytes: 612_000_000, qualityRank: 5),
+        ModelInfo(
+            id: "whisper-tiny.en",
+            engine: .whisperKit(variant: "tiny.en"),
+            sizeLabel: "~153 MB",
+            estimatedBytes: 153_000_000,
+            qualityRank: 1
+        ),
+        ModelInfo(
+            id: "whisper-small.en",
+            engine: .whisperKit(variant: "small.en"),
+            sizeLabel: "~250 MB",
+            estimatedBytes: 250_000_000,
+            qualityRank: 2
+        ),
+        ModelInfo(
+            id: "whisper-medium.en",
+            engine: .whisperKit(variant: "medium.en"),
+            sizeLabel: "~1.5 GB",
+            estimatedBytes: 1_500_000_000,
+            qualityRank: 3
+        ),
+        ModelInfo(
+            id: "whisper-large-v3",
+            engine: .whisperKit(variant: "large-v3-v20240930_626MB"),
+            sizeLabel: "~626 MB",
+            estimatedBytes: 626_000_000,
+            qualityRank: 4
+        ),
+        ModelInfo(
+            id: "nemotron-3.5-asr",
+            engine: .nemotron(languageCode: "auto", chunkMs: 4480),
+            sizeLabel: "~600 MB",
+            estimatedBytes: 612_000_000,
+            qualityRank: 5
+        ),
     ]
 
     /// Resolve the model storage directory following XDG Base Directory Specification.

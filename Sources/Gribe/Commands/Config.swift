@@ -27,7 +27,9 @@ struct ConfigList: ParsableCommand {
             print("No configuration set. File: \(Config.configFileURL().path)")
             return
         }
-        for setting in settings { print("\(setting.key) = \(setting.value)") }
+        for setting in settings {
+            print("\(setting.key) = \(setting.value)")
+        }
     }
 }
 
@@ -66,7 +68,8 @@ struct ConfigSet: ParsableCommand {
             }
         case .defaultFormat:
             guard OutputFormat(rawValue: value) != nil else {
-                throw ValidationError("Invalid format '\(value)'. Available: \(OutputFormat.allCases.map(\.rawValue).joined(separator: ", "))")
+                let formats = OutputFormat.allCases.map(\.rawValue).joined(separator: ", ")
+                throw ValidationError("Invalid format '\(value)'. Available: \(formats)")
             }
         case .defaultIncludeMarkup:
             guard Bool(value) != nil else {
