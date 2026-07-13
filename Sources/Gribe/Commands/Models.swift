@@ -6,7 +6,10 @@ struct ModelsCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "models",
         abstract: "Manage transcription models.",
-        subcommands: [ListModels.self, DownloadModel.self, RemoveModel.self, ModelPath.self]
+        subcommands: [
+            ListModels.self, DownloadModel.self, RemoveModel.self, ModelPath.self,
+            ModelInfoCommand.self,
+        ]
     )
 }
 
@@ -25,15 +28,14 @@ struct ListModels: ParsableCommand {
         print()
 
         let idWidth = models.map(\.model.id.count).max() ?? 20
-        let sizeWidth = 10
-
         for (model, status) in models {
             let statusStr = status == .downloaded ? "[downloaded]" : "[not downloaded]"
             let defaultStr = (model.id == defaultModelId) ? "  (default)" : ""
             let paddedId = model.id.padding(toLength: idWidth, withPad: " ", startingAt: 0)
-            let paddedSize = model.sizeLabel.padding(toLength: sizeWidth, withPad: " ", startingAt: 0)
-            print("  \(paddedId)  \(paddedSize)  \(statusStr)\(defaultStr)")
+            print("  \(paddedId)  \(statusStr)\(defaultStr)")
         }
+        print()
+        print("Run 'gribe models info <id>' for details.")
     }
 }
 
@@ -125,5 +127,31 @@ struct ModelPath: ParsableCommand {
 
     func run() throws {
         print(ModelRegistry.modelsDirectory.path)
+    }
+}
+
+struct ModelInfoCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "info",
+        abstract: "Show details for one model."
+    )
+
+    @Argument(help: "The model ID.")
+    var modelId: String
+
+    func run() throws {
+        guard let model = ModelRegistry.model(forId: modelId) else {
+            let available = ModelRegistry.availableModels.map(\.id).joined(separator: ", ")
+            throw ValidationError("Unknown model '\(modelId)'. Available: \(available)")
+        }
+        let status = ModelRegistry.status(of: model)
+        let statusStr = status == .downloaded ? "[downloaded]" : "[not downloaded]"
+        print("\(model.id)   \(statusStr)")
+        print("  Size:        \(model.sizeLabel)")
+        print("  Engine:      \(model.engineLabel)")
+        print("  Description: \(model.description)")
+        if status == .downloaded {
+            print("  Path:        \(ModelRegistry.modelDirectory(for: model).path)")
+        }
     }
 }
