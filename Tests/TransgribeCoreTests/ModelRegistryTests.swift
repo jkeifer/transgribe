@@ -96,12 +96,16 @@ struct ModelRegistryTests {
 
     @Test("parakeet models are registered under the XDG models dir")
     func parakeetModels() throws {
-        for id in ["parakeet-v2", "parakeet-v3"] {
+        let expectedSuffixes = [
+            "parakeet-v2": "parakeet-tdt-0.6b-v2-coreml",
+            "parakeet-v3": "parakeet-tdt-0.6b-v3-coreml",
+        ]
+        for (id, expectedSuffix) in expectedSuffixes {
             let model = ModelRegistry.model(forId: id)
             #expect(model != nil)
             let path = try ModelRegistry.modelDirectory(for: #require(model)).path
             #expect(path.contains("transgribe/models"))
-            #expect(path.hasSuffix(id))
+            #expect(path.hasSuffix(expectedSuffix))
         }
     }
 
