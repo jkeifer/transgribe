@@ -30,7 +30,6 @@ public struct Transcriber: Sendable {
     public func transcribe(
         source: any AudioSource,
         modelId: String,
-        language: String = "en",
         originalFile: String,
         modelProgress: (@Sendable (Double) -> Void)? = nil,
         transcriptionProgress: (@Sendable (Double) -> Void)? = nil
@@ -62,12 +61,10 @@ public struct Transcriber: Sendable {
         // Transcribe
         let rawResult = try await backend.transcribe(audioURL: audioURL, onProgress: onWindowProgress)
 
-        let resolvedLanguage = rawResult.detectedLanguage.isEmpty ? language : rawResult.detectedLanguage
-
         return TranscriptionResult(
             file: originalFile,
             model: modelId,
-            language: resolvedLanguage,
+            language: rawResult.detectedLanguage,
             durationSeconds: duration,
             segments: rawResult.segments,
             text: rawResult.text

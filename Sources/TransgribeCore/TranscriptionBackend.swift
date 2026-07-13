@@ -21,10 +21,15 @@ public struct RawTranscriptionResult: Sendable {
     public let segments: [TranscriptionSegment]
     public let text: String
     public let processingTime: Double
-    /// Language detected by the backend, if available.
-    public let detectedLanguage: String
+    /// Language detected by the backend, or nil if it reports none.
+    public let detectedLanguage: String?
 
-    public init(segments: [TranscriptionSegment], text: String, processingTime: Double, detectedLanguage: String = "") {
+    public init(
+        segments: [TranscriptionSegment],
+        text: String,
+        processingTime: Double,
+        detectedLanguage: String? = nil
+    ) {
         self.segments = segments
         self.text = text
         self.processingTime = processingTime

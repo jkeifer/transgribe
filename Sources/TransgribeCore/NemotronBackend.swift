@@ -81,7 +81,7 @@ public actor NemotronBackend: TranscriptionBackend {
         }
 
         let (text, timings) = try await manager.finishWithTokenTimings()
-        let detected = await manager.detectedLanguage() ?? ""
+        let detected = await manager.detectedLanguage()
         await manager.cleanup()
         self.manager = nil
         loadedModelId = nil

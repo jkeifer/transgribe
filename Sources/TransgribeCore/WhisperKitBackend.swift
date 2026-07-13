@@ -127,7 +127,7 @@ public actor WhisperKitBackend: TranscriptionBackend {
         let text = segments.map(\.text).joined(separator: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
 
-        let detectedLanguage = results.first?.language ?? ""
+        let detectedLanguage = results.first?.language
 
         return RawTranscriptionResult(
             segments: segments,
