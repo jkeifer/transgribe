@@ -84,6 +84,6 @@ struct ModelRegistryTests {
         let model = try #require(ModelRegistry.model(forId: "nemotron-3.5-asr"))
         let path = ModelRegistry.modelDirectory(for: model).path
         #expect(path.contains("transgribe/models"))
-        #expect(path.hasSuffix(ModelRegistry.nemotronRepoFolder))
+        #expect(path.hasSuffix("nemotron-multilingual"))
     }
 }

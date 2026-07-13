@@ -135,7 +135,7 @@ Models are stored following XDG Base Directory Specification:
 - `~/.local/share/transgribe/models/` otherwise
 
 WhisperKit models are cached at `~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/`.
-Nemotron models are cached under the XDG models dir (`.../transgribe/models/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-CoreML/`).
+Nemotron models are cached under the XDG models dir (`.../transgribe/models/nemotron-multilingual/`).
 
 ### Claude Code skill
 
