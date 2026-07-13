@@ -16,4 +16,11 @@ struct BackendFactoryTests {
         let backend = makeBackend(for: model, logger: Logger(), stripMarkup: true, language: "auto")
         #expect(backend.name == "Nemotron")
     }
+
+    @Test("parakeet model yields Parakeet backend")
+    func parakeet() throws {
+        let model = try #require(ModelRegistry.model(forId: "parakeet-v3"))
+        let backend = makeBackend(for: model, logger: Logger(), stripMarkup: true, language: "auto")
+        #expect(backend.name == "Parakeet")
+    }
 }
