@@ -87,9 +87,11 @@ public struct ModelRegistry: Sendable {
         availableModels.first { $0.id == id }
     }
 
-    /// HuggingFace repo folder name for the Nemotron CoreML model (last path
-    /// component of `FluidInference/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-CoreML`).
-    public static let nemotronRepoFolder = "Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-CoreML"
+    /// FluidAudio's on-disk repo folder name for the Nemotron CoreML model.
+    /// This is FluidAudio's internal `Repo.nemotronMultilingual.folderName`, not the
+    /// HuggingFace repo id — FluidAudio downloads to
+    /// `<modelsDirectory>/<nemotronRepoFolder>/<languageDir>/<chunkMs>ms`.
+    public static let nemotronRepoFolder = "nemotron-multilingual"
 
     /// Engine-specific on-disk directory for a model.
     public static func modelDirectory(for model: ModelInfo) -> URL {
@@ -114,14 +116,6 @@ public struct ModelRegistry: Sendable {
         if FileManager.default.fileExists(atPath: dir.path) {
             try FileManager.default.removeItem(at: dir)
         }
-    }
-
-    /// Return the highest-quality downloaded model, or nil if none are downloaded.
-    public static func bestDownloadedModel() -> ModelInfo? {
-        availableModels
-            .filter { status(of: $0) == .downloaded }
-            .sorted { $0.qualityRank > $1.qualityRank }
-            .first
     }
 
     /// Return all models with their download status.
