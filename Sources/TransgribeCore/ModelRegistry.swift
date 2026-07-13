@@ -139,7 +139,7 @@ public struct ModelRegistry: Sendable {
         case .nemotron:
             return modelsDirectory.appendingPathComponent(nemotronRepoFolder)
         case let .parakeet(version):
-            return modelsDirectory.appendingPathComponent("parakeet-\(version.rawValue)")
+            return modelsDirectory.appendingPathComponent("parakeet-tdt-0.6b-\(version.rawValue)-coreml")
         }
     }
 

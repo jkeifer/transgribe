@@ -141,8 +141,8 @@ Models are stored following XDG Base Directory Specification:
 WhisperKit models are cached at `~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/`.
 Nemotron, Parakeet, and other FluidAudio models are cached under the XDG models dir:
 - `.../transgribe/models/nemotron-multilingual/` for Nemotron 3.5 ASR
-- `.../transgribe/models/parakeet-v2/` for Parakeet v2
-- `.../transgribe/models/parakeet-v3/` for Parakeet v3
+- `.../transgribe/models/parakeet-tdt-0.6b-v2-coreml/` for Parakeet v2
+- `.../transgribe/models/parakeet-tdt-0.6b-v3-coreml/` for Parakeet v3
 
 ### Claude Code skill
 
