@@ -19,7 +19,7 @@ private let sentenceTerminators: Set<Character> = [".", "!", "?"]
 /// Group decoded tokens into readable segments, splitting on sentence-final
 /// punctuation. SentencePiece word-boundary markers ("▁") become spaces. Falls
 /// back to a single full-span segment when there are no token timings.
-public func coalesceNemotronSegments(
+public func coalesceSegments(
     _ tokens: [TimedToken],
     fullText: String,
     duration: Double
