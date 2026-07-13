@@ -71,12 +71,10 @@ struct ModelRegistryTests {
         #expect(ids.contains("whisper-large-v3"))
     }
 
-    @Test("nemotron model is present and highest quality rank")
+    @Test("nemotron model is present")
     func nemotronRegistered() {
         let ids = Set(ModelRegistry.availableModels.map(\.id))
         #expect(ids.contains("nemotron-3.5-asr"))
-        let top = ModelRegistry.availableModels.max { $0.qualityRank < $1.qualityRank }
-        #expect(top?.id == "nemotron-3.5-asr")
     }
 
     @Test("nemotron model directory is under the XDG models dir")
@@ -85,5 +83,12 @@ struct ModelRegistryTests {
         let path = ModelRegistry.modelDirectory(for: model).path
         #expect(path.contains("transgribe/models"))
         #expect(path.hasSuffix("nemotron-multilingual"))
+    }
+
+    @Test("every model has a non-empty description")
+    func descriptions() {
+        for model in ModelRegistry.availableModels {
+            #expect(!model.description.isEmpty)
+        }
     }
 }

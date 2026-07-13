@@ -12,15 +12,21 @@ public struct ModelInfo: Sendable {
     public let engine: TranscriptionEngine
     public let sizeLabel: String
     public let estimatedBytes: Int64
-    /// Higher values indicate better transcription accuracy.
-    public let qualityRank: Int
+    /// Short human-facing description shown by `gribe models info`.
+    public let description: String
 
-    public init(id: String, engine: TranscriptionEngine, sizeLabel: String, estimatedBytes: Int64, qualityRank: Int) {
+    public init(
+        id: String,
+        engine: TranscriptionEngine,
+        sizeLabel: String,
+        estimatedBytes: Int64,
+        description: String
+    ) {
         self.id = id
         self.engine = engine
         self.sizeLabel = sizeLabel
         self.estimatedBytes = estimatedBytes
-        self.qualityRank = qualityRank
+        self.description = description
     }
 }
 
@@ -39,35 +45,35 @@ public struct ModelRegistry: Sendable {
             engine: .whisperKit(variant: "tiny.en"),
             sizeLabel: "~153 MB",
             estimatedBytes: 153_000_000,
-            qualityRank: 1
+            description: "English • fastest, lowest accuracy"
         ),
         ModelInfo(
             id: "whisper-small.en",
             engine: .whisperKit(variant: "small.en"),
             sizeLabel: "~250 MB",
             estimatedBytes: 250_000_000,
-            qualityRank: 2
+            description: "English • fast, basic accuracy"
         ),
         ModelInfo(
             id: "whisper-medium.en",
             engine: .whisperKit(variant: "medium.en"),
             sizeLabel: "~1.5 GB",
             estimatedBytes: 1_500_000_000,
-            qualityRank: 3
+            description: "English • balanced speed/accuracy"
         ),
         ModelInfo(
             id: "whisper-large-v3",
             engine: .whisperKit(variant: "large-v3-v20240930_626MB"),
             sizeLabel: "~626 MB",
             estimatedBytes: 626_000_000,
-            qualityRank: 4
+            description: "Multilingual • best Whisper accuracy, slower"
         ),
         ModelInfo(
             id: "nemotron-3.5-asr",
             engine: .nemotron(languageCode: "auto", chunkMs: 4480),
             sizeLabel: "~600 MB",
             estimatedBytes: 612_000_000,
-            qualityRank: 5
+            description: "Multilingual (40 langs) • streaming FastConformer/RNN-T"
         ),
     ]
 
@@ -123,22 +129,8 @@ public struct ModelRegistry: Sendable {
         availableModels.map { ($0, status(of: $0)) }
     }
 
-    /// Resolve the effective default model: the configured id if set and downloaded,
-    /// otherwise the highest quality-ranked downloaded model, else nil.
-    public static func effectiveDefaultModel(
-        configuredId: String?,
-        isDownloaded: (ModelInfo) -> Bool
-    ) -> ModelInfo? {
-        if let id = configuredId, let modelInfo = model(forId: id), isDownloaded(modelInfo) {
-            return modelInfo
-        }
-        return availableModels
-            .filter(isDownloaded)
-            .sorted { $0.qualityRank > $1.qualityRank }
-            .first
-    }
-
-    public static func effectiveDefaultModel(configuredId: String?) -> ModelInfo? {
-        effectiveDefaultModel(configuredId: configuredId) { status(of: $0) == .downloaded }
+    /// Resolve which model id to use: the flag if given, else the configured default, else nil.
+    public static func resolveModelId(flag: String?, configuredDefault: String?) -> String? {
+        flag ?? configuredDefault
     }
 }

@@ -11,7 +11,7 @@ struct TranscribeCommand: AsyncParsableCommand {
     @Argument(help: "Path to the audio file to transcribe.")
     var file: String
 
-    @Option(name: .long, help: "Model to use (default: highest quality downloaded model).")
+    @Option(name: .long, help: "Model to use (required unless configured default-model is set).")
     var model: String?
 
     @Option(name: .long, help: "Output format: json, text (default: text or configured default-format).")
@@ -96,29 +96,21 @@ struct TranscribeCommand: AsyncParsableCommand {
     }
 
     private func resolveModelId(config: Config, logger: Logger) throws -> String {
-        if let specified = model {
-            guard ModelRegistry.model(forId: specified) != nil else {
-                let available = ModelRegistry.availableModels.map(\.id).joined(separator: ", ")
-                throw ValidationError("Unknown model '\(specified)'. Available: \(available)")
-            }
-            return specified
-        }
-
-        // Warn if a configured default-model is set but not downloaded.
-        if let configured = config.defaultModel, let configuredModel = ModelRegistry.model(forId: configured) {
-            if ModelRegistry.status(of: configuredModel) != .downloaded {
-                logger.info("[gribe] configured default-model '\(configured)' is not downloaded — falling back\n")
-            }
-        }
-
-        guard let selected = ModelRegistry.effectiveDefaultModel(configuredId: config.defaultModel) else {
+        guard let resolved = ModelRegistry.resolveModelId(flag: model, configuredDefault: config.defaultModel) else {
             throw ValidationError(
-                "No models downloaded. Run 'gribe models download <model-id>' first.\n"
-                    + "Available models: \(ModelRegistry.availableModels.map(\.id).joined(separator: ", "))"
+                "No model specified and no default configured.\n\n"
+                    + "Set a default once:\n"
+                    + "    gribe config set default-model <id>\n\n"
+                    + "Or pass one per run with --model <id>.\n"
+                    + "See available models with 'gribe models list'."
             )
         }
-        logger.info("[gribe] using model: \(selected.id)\n")
-        return selected.id
+        guard ModelRegistry.model(forId: resolved) != nil else {
+            let available = ModelRegistry.availableModels.map(\.id).joined(separator: ", ")
+            throw ValidationError("Unknown model '\(resolved)'. Available: \(available)")
+        }
+        logger.info("[gribe] using model: \(resolved)\n")
+        return resolved
     }
 
     private func runTranscription(
