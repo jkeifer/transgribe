@@ -43,7 +43,17 @@ gribe transcribe recording.m4a --include-markup         # Keep [MUSIC], [BLANK_A
 gribe transcribe recording.m4a --no-progress            # Suppress progress bar
 gribe transcribe recording.m4a -v                       # Show status messages on stderr
 gribe transcribe recording.m4a -vv                      # Extra detail on stderr (timing, paths)
-gribe transcribe recording.m4a --language en            # Language hint (default: en)
+gribe transcribe recording.m4a --language en            # Language hint (default: auto)
+
+# Configuration (git-style)
+gribe config list                                  # Show all set values
+gribe config set default-model nemotron-3.5-asr    # Pin the default model
+gribe config set default-language en               # Pin a default language (else auto)
+gribe config set default-format json               # Default output format
+gribe config set default-include-markup true       # Keep [MUSIC] etc. by default
+gribe config get default-model
+gribe config unset default-model
+gribe config path                                  # Print the config file path
 
 # Claude Code skill
 gribe skill print                   # Print the skill markdown to stdout
@@ -57,6 +67,8 @@ gribe skill install                 # Install skill to ~/.claude/skills/transgri
 - Progress: shown on stderr by default. Use `--no-progress` to suppress.
 - Verbosity: silent by default. `-v` adds status messages, `-vv` adds timing/path detail.
 - Progress bars are tty-aware: `\r`-overwriting on a terminal, line-based when stderr is piped.
+- Language: `auto` (auto-detect). Resolution order: `--language` flag → `default-language` config → `auto`.
+- Model, format, and markup defaults: resolved via `--model`/`--format`/`--include-markup` flags → corresponding config values (`default-model`, `default-format`, `default-include-markup`) → built-in defaults.
 
 ### Skill defaults
 
@@ -75,13 +87,18 @@ Sources/
 │   └── Commands/
 │       ├── Transcribe.swift        # gribe transcribe <file> [options]
 │       ├── Models.swift            # gribe models list|download|remove|path
+│       ├── Config.swift            # gribe config list|get|set|unset|path
 │       ├── Skill.swift             # gribe skill print|install
 │       └── Version.swift           # gribe version
 └── TransgribeCore/                 # Library (testable, reusable)
     ├── AudioSource.swift           # AudioSource protocol + FileAudioSource (with temp file cleanup)
     ├── TranscriptionBackend.swift  # TranscriptionBackend protocol + RawTranscriptionResult
     ├── WhisperKitBackend.swift     # WhisperKit implementation (CoreML/ANE), markup stripping
-    ├── ModelRegistry.swift         # Available models, download state, paths
+    ├── NemotronBackend.swift       # Nemotron/Parakeet implementation (FluidAudio/CoreML)
+    ├── NemotronSegments.swift      # Nemotron segment model
+    ├── BackendFactory.swift        # Factory for creating transcription backends by model
+    ├── Config.swift                # Configuration management (git-style: list, get, set, unset)
+    ├── ModelRegistry.swift         # Available models, download state, paths; TranscriptionEngine enum
     ├── ModelDownloader.swift       # WhisperKit model download with progress
     ├── Logger.swift                # Stderr logger: verbosity levels, progress display, tty awareness
     ├── Transcriber.swift           # Orchestrator: source -> backend -> result, progress callbacks
@@ -104,7 +121,8 @@ Sources/
 | `whisper-tiny.en` | `tiny.en` | ~153 MB | 1 (lowest) |
 | `whisper-small.en` | `small.en` | ~250 MB | 2 |
 | `whisper-medium.en` | `medium.en` | ~1.5 GB | 3 |
-| `whisper-large-v3` | `large-v3-v20240930_626MB` | ~626 MB | 4 (highest) |
+| `whisper-large-v3` | `large-v3-v20240930_626MB` | ~626 MB | 4 |
+| `nemotron-3.5-asr` | Nemotron 3.5 ASR Streaming Multilingual 0.6B (FluidAudio CoreML) | ~600 MB | 5 (highest) |
 
 The large-v3 model is smaller than medium because it is a quantized CoreML variant.
 When no `--model` is specified, `gribe transcribe` selects the highest quality-ranked downloaded model.
@@ -117,6 +135,7 @@ Models are stored following XDG Base Directory Specification:
 - `~/.local/share/transgribe/models/` otherwise
 
 WhisperKit models are cached at `~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/`.
+Nemotron models are cached under the XDG models dir (`.../transgribe/models/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-CoreML/`).
 
 ### Claude Code skill
 
@@ -179,6 +198,7 @@ Runs on GitHub release publish:
 ## Dependencies
 
 - [WhisperKit](https://github.com/argmaxinc/WhisperKit) — Whisper on CoreML for Apple Silicon
+- [FluidAudio](https://github.com/FluidInference/FluidAudio) — CoreML ASR (Nemotron/Parakeet) on Apple Neural Engine
 - [swift-argument-parser](https://github.com/apple/swift-argument-parser) — CLI framework
 - [SwiftLintPlugins](https://github.com/SimplyDanny/SwiftLintPlugins) — SwiftLint as SPM build tool plugin
 - [SwiftFormat](https://github.com/nicklockwood/SwiftFormat) — Code formatting (command plugin)
