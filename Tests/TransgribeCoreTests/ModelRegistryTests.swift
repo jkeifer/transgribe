@@ -9,10 +9,16 @@ struct ModelRegistryTests {
         #expect(Set(ids).count == ids.count)
     }
 
-    @Test("all models have non-empty WhisperKit model names")
-    func whisperKitModelNames() {
+    @Test("all models have a transcription engine with non-empty config")
+    func engines() {
         for model in ModelRegistry.availableModels {
-            #expect(!model.whisperKitModel.isEmpty)
+            switch model.engine {
+            case let .whisperKit(variant):
+                #expect(!variant.isEmpty)
+            case let .nemotron(languageCode, chunkMs):
+                #expect(!languageCode.isEmpty)
+                #expect(chunkMs > 0)
+            }
         }
     }
 
@@ -31,11 +37,11 @@ struct ModelRegistryTests {
         }
     }
 
-    @Test("model lookup by ID works")
+    @Test("model lookup by ID returns the expected engine")
     func lookupById() {
         let model = ModelRegistry.model(forId: "whisper-tiny.en")
         #expect(model != nil)
-        #expect(model?.whisperKitModel == "tiny.en")
+        #expect(model?.engine == .whisperKit(variant: "tiny.en"))
     }
 
     @Test("model lookup with unknown ID returns nil")
