@@ -105,8 +105,8 @@ public struct ModelRegistry: Sendable {
         configuredId: String?,
         isDownloaded: (ModelInfo) -> Bool
     ) -> ModelInfo? {
-        if let id = configuredId, let m = model(forId: id), isDownloaded(m) {
-            return m
+        if let id = configuredId, let modelInfo = model(forId: id), isDownloaded(modelInfo) {
+            return modelInfo
         }
         return availableModels
             .filter(isDownloaded)
