@@ -14,11 +14,11 @@ struct TranscribeCommand: AsyncParsableCommand {
     @Option(name: .long, help: "Model to use (default: highest quality downloaded model).")
     var model: String?
 
-    @Option(name: .long, help: "Output format: json, text (default: text).")
-    var format: String = "text"
+    @Option(name: .long, help: "Output format: json, text (default: text or configured default-format).")
+    var format: String?
 
-    @Option(name: .long, help: "Language hint (default: en).")
-    var language: String = "en"
+    @Option(name: .long, help: "Language hint (default: auto, or configured default-language).")
+    var language: String?
 
     @Flag(name: .shortAndLong, help: "Increase output verbosity (-v for status, -vv for extra detail).")
     var verbose: Int
@@ -27,40 +27,43 @@ struct TranscribeCommand: AsyncParsableCommand {
     var progress: Bool = true
 
     @Flag(inversion: .prefixedNo, help: "Include model markup in output (e.g. [MUSIC], [BLANK_AUDIO]).")
-    var includeMarkup: Bool = false
+    var includeMarkup: Bool?
 
     func run() async throws {
         let logger = Logger(level: verbose, showProgress: progress)
-        let outputFormat = try resolveOutputFormat()
-        let fileURL = try resolveFileURL()
-        let modelId = try resolveModelId(logger: logger)
+        let config = (try? Config.load()) ?? Config()
 
-        // Set up pipeline
+        let resolvedFormat = Config.resolveFormat(flag: format, config: config.defaultFormat)
+        let outputFormat = try resolveOutputFormat(resolvedFormat)
+        let resolvedLanguage = Config.resolveLanguage(flag: language, config: config.defaultLanguage)
+        let stripMarkup = !Config.resolveIncludeMarkup(flag: includeMarkup, config: config.defaultIncludeMarkup)
+
+        let fileURL = try resolveFileURL()
+        let modelId = try resolveModelId(config: config, logger: logger)
+        let modelInfo = ModelRegistry.model(forId: modelId)!
+
         let source = FileAudioSource(url: fileURL)
-        let backend = WhisperKitBackend(logger: logger, stripMarkup: !includeMarkup)
+        let backend = makeBackend(for: modelInfo, logger: logger, stripMarkup: stripMarkup, language: resolvedLanguage)
         let transcriber = Transcriber(backend: backend)
 
-        // Run transcription
         let result = try await runTranscription(
             transcriber: transcriber,
             source: source,
             modelId: modelId,
             fileURL: fileURL,
-            logger: logger
+            logger: logger,
+            language: resolvedLanguage
         )
 
-        // Warn on empty transcription
         if result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             logger.info("[gribe] warning: transcription produced no text — the audio may be silent or unrecognizable\n")
         }
 
-        // Format and print output
         let formatter = OutputFormatter()
-        let formatted = try formatter.format(result, as: outputFormat)
-        print(formatted)
+        try print(formatter.format(result, as: outputFormat))
     }
 
-    private func resolveOutputFormat() throws -> OutputFormat {
+    private func resolveOutputFormat(_ format: String) throws -> OutputFormat {
         guard let outputFormat = OutputFormat(rawValue: format) else {
             throw ValidationError(
                 "Unknown format '\(format)'. Available: "
@@ -93,7 +96,7 @@ struct TranscribeCommand: AsyncParsableCommand {
         return fileURL
     }
 
-    private func resolveModelId(logger: Logger) throws -> String {
+    private func resolveModelId(config: Config, logger: Logger) throws -> String {
         if let specified = model {
             guard ModelRegistry.model(forId: specified) != nil else {
                 let available = ModelRegistry.availableModels.map(\.id).joined(separator: ", ")
@@ -102,22 +105,31 @@ struct TranscribeCommand: AsyncParsableCommand {
             return specified
         }
 
-        guard let best = ModelRegistry.bestDownloadedModel() else {
+        // Warn if a configured default-model is set but not downloaded.
+        if let configured = config.defaultModel, let configuredModel = ModelRegistry.model(forId: configured) {
+            if ModelRegistry.status(of: configuredModel) != .downloaded {
+                logger.info("[gribe] configured default-model '\(configured)' is not downloaded — falling back\n")
+            }
+        }
+
+        guard let selected = ModelRegistry.effectiveDefaultModel(configuredId: config.defaultModel) else {
             throw ValidationError(
                 "No models downloaded. Run 'gribe models download <model-id>' first.\n"
                     + "Available models: \(ModelRegistry.availableModels.map(\.id).joined(separator: ", "))"
             )
         }
-        logger.info("[gribe] using model: \(best.id)\n")
-        return best.id
+        logger.info("[gribe] using model: \(selected.id)\n")
+        return selected.id
     }
 
+    // swiftlint:disable:next function_parameter_count
     private func runTranscription(
         transcriber: Transcriber,
         source: FileAudioSource,
         modelId: String,
         fileURL: URL,
-        logger: Logger
+        logger: Logger,
+        language: String
     ) async throws -> TranscriptionResult {
         let isTTY = logger.isTTY
         do {
@@ -138,6 +150,9 @@ struct TranscribeCommand: AsyncParsableCommand {
                 }
             )
         } catch let error as WhisperKitBackend.BackendError {
+            logger.progressDone()
+            throw ValidationError("Transcription error: \(error.localizedDescription)")
+        } catch let error as NemotronBackend.BackendError {
             logger.progressDone()
             throw ValidationError("Transcription error: \(error.localizedDescription)")
         } catch let error as AudioSourceError {
