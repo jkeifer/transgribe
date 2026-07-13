@@ -7,14 +7,21 @@ public actor WhisperKitBackend: TranscriptionBackend {
     private var loadedModelId: String?
     private let logger: Logger
     private let stripMarkup: Bool
+    private let language: String
 
-    public init(logger: Logger = Logger(), stripMarkup: Bool = true) {
+    public init(logger: Logger = Logger(), stripMarkup: Bool = true, language: String = "auto") {
         self.logger = logger
         self.stripMarkup = stripMarkup
+        self.language = language
     }
 
     public nonisolated var name: String {
         "WhisperKit"
+    }
+
+    /// Map a resolved language to WhisperKit's optional decode language ("auto" => detect).
+    public static func whisperLanguage(from resolved: String) -> String? {
+        resolved == "auto" ? nil : resolved
     }
 
     public var isModelLoaded: Bool {
@@ -81,7 +88,8 @@ public actor WhisperKitBackend: TranscriptionBackend {
     ) async throws -> RawTranscriptionResult {
         guard let whisperKit else { throw BackendError.notLoaded }
 
-        let decodeOptions = DecodingOptions(skipSpecialTokens: stripMarkup)
+        var decodeOptions = DecodingOptions(skipSpecialTokens: stripMarkup)
+        decodeOptions.language = Self.whisperLanguage(from: language)
 
         let callback: TranscriptionCallback? = if let onProgress {
             { progress in
