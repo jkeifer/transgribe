@@ -10,6 +10,7 @@ public enum ParakeetVersion: String, Sendable, Equatable {
 public enum TranscriptionEngine: Sendable, Equatable {
     case whisperKit(variant: String)
     case nemotron(languageCode: String, chunkMs: Int)
+    case parakeet(version: ParakeetVersion)
 }
 
 /// A model available for transcription.
@@ -20,6 +21,15 @@ public struct ModelInfo: Sendable {
     public let estimatedBytes: Int64
     /// Short human-facing description shown by `gribe models info`.
     public let description: String
+
+    /// Human-facing engine label for `gribe models info`.
+    public var engineLabel: String {
+        switch engine {
+        case .whisperKit: "WhisperKit (CoreML)"
+        case .nemotron: "Nemotron 3.5 ASR (FluidAudio/CoreML)"
+        case let .parakeet(version): "Parakeet TDT \(version.rawValue) (FluidAudio/CoreML)"
+        }
+    }
 
     public init(
         id: String,
@@ -81,6 +91,20 @@ public struct ModelRegistry: Sendable {
             estimatedBytes: 612_000_000,
             description: "Multilingual (40 langs) • streaming FastConformer/RNN-T"
         ),
+        ModelInfo(
+            id: "parakeet-v2",
+            engine: .parakeet(version: .v2),
+            sizeLabel: "~600 MB",
+            estimatedBytes: 612_000_000,
+            description: "English • fast batch, highest English accuracy"
+        ),
+        ModelInfo(
+            id: "parakeet-v3",
+            engine: .parakeet(version: .v3),
+            sizeLabel: "~600 MB",
+            estimatedBytes: 612_000_000,
+            description: "Multilingual (25 langs) • fast batch, great for files"
+        ),
     ]
 
     /// Resolve the model storage directory following XDG Base Directory Specification.
@@ -114,6 +138,8 @@ public struct ModelRegistry: Sendable {
                 .appendingPathComponent("Documents/huggingface/models/argmaxinc/whisperkit-coreml/\(fullName)")
         case .nemotron:
             return modelsDirectory.appendingPathComponent(nemotronRepoFolder)
+        case let .parakeet(version):
+            return modelsDirectory.appendingPathComponent("parakeet-\(version.rawValue)")
         }
     }
 

@@ -12,5 +12,7 @@ public func makeBackend(
         WhisperKitBackend(logger: logger, stripMarkup: stripMarkup, language: language)
     case .nemotron:
         NemotronBackend(logger: logger, language: language)
+    case .parakeet:
+        ParakeetBackend(logger: logger, language: language)
     }
 }

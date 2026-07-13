@@ -18,6 +18,8 @@ public struct ModelDownloader: Sendable {
             try await downloadWhisperKit(model: model, progress: progress)
         case let .nemotron(languageCode, chunkMs):
             try await downloadNemotron(languageCode: languageCode, chunkMs: chunkMs, model: model, progress: progress)
+        case let .parakeet(version):
+            try await downloadParakeet(version: version, model: model, progress: progress)
         }
     }
 
@@ -85,6 +87,33 @@ public struct ModelDownloader: Sendable {
 
         progress?(1.0, "Download complete")
         return variantDir
+    }
+
+    private func downloadParakeet(
+        version: ParakeetVersion,
+        model: ModelInfo,
+        progress: (@Sendable (Double, String) -> Void)?
+    ) async throws -> URL {
+        let totalText = formatBytes(model.estimatedBytes)
+        progress?(0.02, "0 MB of \(totalText)")
+        let targetDir = try await AsrModels.download(
+            to: ModelRegistry.modelDirectory(for: model),
+            version: asrModelVersion(for: version)
+        ) { downloadProgress in
+            let fraction = min(max(downloadProgress.fractionCompleted, 0), 1)
+            let done = formatBytes(Int64(Double(model.estimatedBytes) * fraction))
+            let status = switch downloadProgress.phase {
+            case .listing:
+                "listing files"
+            case let .downloading(completed, total):
+                "\(completed)/\(total) files • \(done) of \(totalText)"
+            case let .compiling(name):
+                "compiling \(name)"
+            }
+            progress?(max(fraction, 0.02), status)
+        }
+        progress?(1.0, "Download complete")
+        return targetDir
     }
 
     private func formatBytes(_ bytes: Int64) -> String {

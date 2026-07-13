@@ -18,6 +18,8 @@ struct ModelRegistryTests {
             case let .nemotron(languageCode, chunkMs):
                 #expect(!languageCode.isEmpty)
                 #expect(chunkMs > 0)
+            case let .parakeet(version):
+                #expect(!version.rawValue.isEmpty)
             }
         }
     }
@@ -89,6 +91,24 @@ struct ModelRegistryTests {
     func descriptions() {
         for model in ModelRegistry.availableModels {
             #expect(!model.description.isEmpty)
+        }
+    }
+
+    @Test("parakeet models are registered under the XDG models dir")
+    func parakeetModels() throws {
+        for id in ["parakeet-v2", "parakeet-v3"] {
+            let model = ModelRegistry.model(forId: id)
+            #expect(model != nil)
+            let path = try ModelRegistry.modelDirectory(for: #require(model)).path
+            #expect(path.contains("transgribe/models"))
+            #expect(path.hasSuffix(id))
+        }
+    }
+
+    @Test("engineLabel is non-empty for every model")
+    func engineLabels() {
+        for model in ModelRegistry.availableModels {
+            #expect(!model.engineLabel.isEmpty)
         }
     }
 }
