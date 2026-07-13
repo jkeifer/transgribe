@@ -1,17 +1,23 @@
 import Foundation
 
+/// The engine that runs a given model.
+public enum TranscriptionEngine: Sendable, Equatable {
+    case whisperKit(variant: String)
+    case nemotron(languageCode: String, chunkMs: Int)
+}
+
 /// A model available for transcription.
 public struct ModelInfo: Sendable {
     public let id: String
-    public let whisperKitModel: String
+    public let engine: TranscriptionEngine
     public let sizeLabel: String
     public let estimatedBytes: Int64
     /// Higher values indicate better transcription accuracy.
     public let qualityRank: Int
 
-    public init(id: String, whisperKitModel: String, sizeLabel: String, estimatedBytes: Int64, qualityRank: Int) {
+    public init(id: String, engine: TranscriptionEngine, sizeLabel: String, estimatedBytes: Int64, qualityRank: Int) {
         self.id = id
-        self.whisperKitModel = whisperKitModel
+        self.engine = engine
         self.sizeLabel = sizeLabel
         self.estimatedBytes = estimatedBytes
         self.qualityRank = qualityRank
@@ -28,34 +34,10 @@ public enum ModelStatus: Sendable {
 public struct ModelRegistry: Sendable {
     /// All available models.
     public static let availableModels: [ModelInfo] = [
-        ModelInfo(
-            id: "whisper-tiny.en",
-            whisperKitModel: "tiny.en",
-            sizeLabel: "~153 MB",
-            estimatedBytes: 153_000_000,
-            qualityRank: 1
-        ),
-        ModelInfo(
-            id: "whisper-small.en",
-            whisperKitModel: "small.en",
-            sizeLabel: "~250 MB",
-            estimatedBytes: 250_000_000,
-            qualityRank: 2
-        ),
-        ModelInfo(
-            id: "whisper-medium.en",
-            whisperKitModel: "medium.en",
-            sizeLabel: "~1.5 GB",
-            estimatedBytes: 1_500_000_000,
-            qualityRank: 3
-        ),
-        ModelInfo(
-            id: "whisper-large-v3",
-            whisperKitModel: "large-v3-v20240930_626MB",
-            sizeLabel: "~626 MB",
-            estimatedBytes: 626_000_000,
-            qualityRank: 4
-        ),
+        ModelInfo(id: "whisper-tiny.en", engine: .whisperKit(variant: "tiny.en"), sizeLabel: "~153 MB", estimatedBytes: 153_000_000, qualityRank: 1),
+        ModelInfo(id: "whisper-small.en", engine: .whisperKit(variant: "small.en"), sizeLabel: "~250 MB", estimatedBytes: 250_000_000, qualityRank: 2),
+        ModelInfo(id: "whisper-medium.en", engine: .whisperKit(variant: "medium.en"), sizeLabel: "~1.5 GB", estimatedBytes: 1_500_000_000, qualityRank: 3),
+        ModelInfo(id: "whisper-large-v3", engine: .whisperKit(variant: "large-v3-v20240930_626MB"), sizeLabel: "~626 MB", estimatedBytes: 626_000_000, qualityRank: 4),
     ]
 
     /// Resolve the model storage directory following XDG Base Directory Specification.
@@ -74,25 +56,32 @@ public struct ModelRegistry: Sendable {
         availableModels.first { $0.id == id }
     }
 
-    /// Check whether a model is downloaded.
-    /// WhisperKit stores models under ~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/.
-    public static func status(of model: ModelInfo) -> ModelStatus {
-        let modelDir = whisperKitModelDirectory(for: model)
-        return FileManager.default.fileExists(atPath: modelDir.path) ? .downloaded : .notDownloaded
+    /// HuggingFace repo folder name for the Nemotron CoreML model (last path
+    /// component of `FluidInference/Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-CoreML`).
+    public static let nemotronRepoFolder = "Nemotron-3.5-ASR-Streaming-Multilingual-0.6b-CoreML"
+
+    /// Engine-specific on-disk directory for a model.
+    public static func modelDirectory(for model: ModelInfo) -> URL {
+        switch model.engine {
+        case let .whisperKit(variant):
+            let fullName = "openai_whisper-\(variant)"
+            return FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Documents/huggingface/models/argmaxinc/whisperkit-coreml/\(fullName)")
+        case .nemotron:
+            return modelsDirectory.appendingPathComponent(nemotronRepoFolder)
+        }
     }
 
-    /// Get the WhisperKit model storage directory for a specific model.
-    public static func whisperKitModelDirectory(for model: ModelInfo) -> URL {
-        let fullName = "openai_whisper-\(model.whisperKitModel)"
-        return FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Documents/huggingface/models/argmaxinc/whisperkit-coreml/\(fullName)")
+    /// Check whether a model is downloaded.
+    public static func status(of model: ModelInfo) -> ModelStatus {
+        FileManager.default.fileExists(atPath: modelDirectory(for: model).path) ? .downloaded : .notDownloaded
     }
 
     /// Delete a downloaded model's files.
     public static func removeModel(_ model: ModelInfo) throws {
-        let modelDir = whisperKitModelDirectory(for: model)
-        if FileManager.default.fileExists(atPath: modelDir.path) {
-            try FileManager.default.removeItem(at: modelDir)
+        let dir = modelDirectory(for: model)
+        if FileManager.default.fileExists(atPath: dir.path) {
+            try FileManager.default.removeItem(at: dir)
         }
     }
 

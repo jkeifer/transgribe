@@ -12,11 +12,14 @@ public struct ModelDownloader: Sendable {
         model: ModelInfo,
         progress: (@Sendable (Double, String) -> Void)? = nil
     ) async throws -> URL {
+        guard case let .whisperKit(variant) = model.engine else {
+            throw NSError(domain: "ModelDownloader", code: 1, userInfo: [NSLocalizedDescriptionKey: "ModelDownloader only handles WhisperKit models here; got \(model.id)"])
+        }
         let totalText = formatBytes(model.estimatedBytes)
         progress?(0.02, "0 MB of \(totalText)")
 
         let modelFolder = try await WhisperKit.download(
-            variant: model.whisperKitModel
+            variant: variant
         ) { downloadProgress in
             let fraction = min(max(downloadProgress.fractionCompleted, 0), 1)
             let estimatedBytes = Int64(Double(model.estimatedBytes) * fraction)

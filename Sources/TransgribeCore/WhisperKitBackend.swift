@@ -36,13 +36,13 @@ public actor WhisperKitBackend: TranscriptionBackend {
     }
 
     public func loadModel(modelId: String, progress: (@Sendable (Double) -> Void)?) async throws {
-        guard let modelInfo = ModelRegistry.model(forId: modelId) else {
-            throw BackendError.transcriptionFailed("Unknown model: \(modelId)")
+        guard let modelInfo = ModelRegistry.model(forId: modelId), case let .whisperKit(variant) = modelInfo.engine else {
+            throw BackendError.transcriptionFailed("Unknown or non-WhisperKit model: \(modelId)")
         }
 
         if loadedModelId == modelId, whisperKit != nil { return }
 
-        logger.info("[whisperkit] loading model: \(modelInfo.whisperKitModel)...\n")
+        logger.info("[whisperkit] loading model: \(variant)...\n")
 
         let modelFolder: URL?
 
@@ -58,7 +58,7 @@ public actor WhisperKitBackend: TranscriptionBackend {
         }
 
         let config = WhisperKitConfig(
-            model: modelFolder == nil ? modelInfo.whisperKitModel : nil,
+            model: modelFolder == nil ? variant : nil,
             modelFolder: modelFolder?.path,
             computeOptions: ModelComputeOptions(
                 audioEncoderCompute: .cpuAndNeuralEngine,
@@ -72,7 +72,7 @@ public actor WhisperKitBackend: TranscriptionBackend {
         // Warmup: run silent audio to trigger CoreML compilation
         try await warmup()
 
-        logger.info("[whisperkit] model ready: \(modelInfo.whisperKitModel)\n")
+        logger.info("[whisperkit] model ready: \(variant)\n")
     }
 
     public func transcribe(
