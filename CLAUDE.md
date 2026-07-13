@@ -28,7 +28,8 @@ Or add `.build/release/` to your `$PATH`.
 
 ```bash
 # Model management
-gribe models list                                       # Show available models + download status + default
+gribe models list                                       # Show available models + download status
+gribe models info <id>                                  # Show full details for a model
 gribe models download whisper-large-v3                  # Download a model
 gribe models download whisper-large-v3 --force          # Re-download even if present
 gribe models download whisper-large-v3 --no-progress    # Suppress download progress bar
@@ -36,7 +37,7 @@ gribe models remove whisper-tiny.en                     # Delete a model
 gribe models path                                       # Print model storage directory
 
 # Transcription (output defaults: plain text, no markup, progress bar on)
-gribe transcribe recording.m4a                          # Transcribe with best downloaded model
+gribe transcribe recording.m4a --model whisper-large-v3 # Transcribe with specified model (required)
 gribe transcribe recording.m4a --format json            # JSON output with segments and language
 gribe transcribe recording.mp3 --model whisper-small.en # Specific model
 gribe transcribe recording.m4a --include-markup         # Keep [MUSIC], [BLANK_AUDIO], etc.
@@ -46,8 +47,9 @@ gribe transcribe recording.m4a -vv                      # Extra detail on stderr
 gribe transcribe recording.m4a --language en            # Language hint (default: auto)
 
 # Configuration (git-style)
+gribe config keys                                  # List valid config keys + allowed values + current
 gribe config list                                  # Show all set values
-gribe config set default-model nemotron-3.5-asr    # Pin the default model
+gribe config set default-model parakeet-v3         # Pin the default model
 gribe config set default-language en               # Pin a default language (else auto)
 gribe config set default-format json               # Default output format
 gribe config set default-include-markup true       # Keep [MUSIC] etc. by default
@@ -67,7 +69,7 @@ gribe skill install                 # Install skill to ~/.claude/skills/transgri
 - Progress: shown on stderr by default. Use `--no-progress` to suppress.
 - Verbosity: silent by default. `-v` adds status messages, `-vv` adds timing/path detail.
 - Progress bars are tty-aware: `\r`-overwriting on a terminal, line-based when stderr is piped.
-- Language: `auto` (auto-detect). Resolution order: `--language` flag → `default-language` config → `auto`.
+- Language: `auto` (auto-detect). Resolution order: `--language` flag → `default-language` config → `auto`. Output is `null` when the engine reports no detected language.
 - Model, format, and markup defaults: resolved via `--model`/`--format`/`--include-markup` flags → corresponding config values (`default-model`, `default-format`, `default-include-markup`) → built-in defaults.
 
 ### Skill defaults
@@ -94,8 +96,10 @@ Sources/
     ├── AudioSource.swift           # AudioSource protocol + FileAudioSource (with temp file cleanup)
     ├── TranscriptionBackend.swift  # TranscriptionBackend protocol + RawTranscriptionResult
     ├── WhisperKitBackend.swift     # WhisperKit implementation (CoreML/ANE), markup stripping
-    ├── NemotronBackend.swift       # Nemotron/Parakeet implementation (FluidAudio/CoreML)
-    ├── NemotronSegments.swift      # Nemotron segment model
+    ├── NemotronBackend.swift       # Nemotron implementation (FluidAudio/CoreML)
+    ├── ParakeetBackend.swift       # Parakeet implementation (FluidAudio/CoreML)
+    ├── Segments.swift              # Generic segment model for CoreML engines
+    ├── ParakeetSupport.swift       # Parakeet-specific helper utilities
     ├── BackendFactory.swift        # Factory for creating transcription backends by model
     ├── Config.swift                # Configuration management (git-style: list, get, set, unset)
     ├── ModelRegistry.swift         # Available models, download state, paths; TranscriptionEngine enum
@@ -116,17 +120,17 @@ Sources/
 
 ### Available models
 
-| Model ID | WhisperKit model | Size | Quality rank |
-|----------|-----------------|------|--------------|
-| `whisper-tiny.en` | `tiny.en` | ~153 MB | 1 (lowest) |
-| `whisper-small.en` | `small.en` | ~250 MB | 2 |
-| `whisper-medium.en` | `medium.en` | ~1.5 GB | 3 |
-| `whisper-large-v3` | `large-v3-v20240930_626MB` | ~626 MB | 4 |
-| `nemotron-3.5-asr` | Nemotron 3.5 ASR Streaming Multilingual 0.6B (FluidAudio CoreML) | ~600 MB | 5 (highest) |
+| Model ID | Engine | Size | Language Support |
+|----------|--------|------|------------------|
+| `whisper-tiny.en` | WhisperKit (CoreML) | ~153 MB | English |
+| `whisper-small.en` | WhisperKit (CoreML) | ~250 MB | English |
+| `whisper-medium.en` | WhisperKit (CoreML) | ~1.5 GB | English |
+| `whisper-large-v3` | WhisperKit (CoreML) | ~626 MB | Multilingual |
+| `nemotron-3.5-asr` | FluidAudio (CoreML) | ~600 MB | Multilingual |
+| `parakeet-v2` | FluidAudio (CoreML) | ~600 MB | English |
+| `parakeet-v3` | FluidAudio (CoreML) | ~600 MB | 25 languages |
 
-The large-v3 model is smaller than medium because it is a quantized CoreML variant.
-When no `--model` is specified, `gribe transcribe` selects the highest quality-ranked downloaded model.
-`gribe models list` marks the auto-selected model with `(default)`.
+`gribe transcribe` requires a model — pass `--model <id>` or set `gribe config set default-model <id>`; with neither, it errors with instructions.
 
 ### Model storage
 
@@ -135,7 +139,10 @@ Models are stored following XDG Base Directory Specification:
 - `~/.local/share/transgribe/models/` otherwise
 
 WhisperKit models are cached at `~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/`.
-Nemotron models are cached under the XDG models dir (`.../transgribe/models/nemotron-multilingual/`).
+Nemotron, Parakeet, and other FluidAudio models are cached under the XDG models dir:
+- `.../transgribe/models/nemotron-multilingual/` for Nemotron 3.5 ASR
+- `.../transgribe/models/parakeet-v2/` for Parakeet v2
+- `.../transgribe/models/parakeet-v3/` for Parakeet v3
 
 ### Claude Code skill
 
