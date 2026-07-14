@@ -24,12 +24,33 @@ jobs:
         with:
           files: ${{ github.workspace }}/.build/release/gribe
 
-      - name: Notify cookbook
-        if: ${{ github.event.release.tag_name != '' }}
+  notify-cookbook:
+    name: Notify homebrew-cookbook
+    needs: build
+    runs-on: ubuntu-latest
+    # Environment-scoped secret + variable: only this job can read the App
+    # credentials. Add branch/tag protection rules to the "cookbook"
+    # environment to further restrict when the token can be minted.
+    environment: cookbook
+    permissions: {}
+    steps:
+      - name: Mint installation token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.COOKBOOK_CLIENT_ID }}
+          private-key: ${{ secrets.COOKBOOK_APP_PRIVATE_KEY }}
+          # The App is installed on homebrew-cookbook, not this repo, so
+          # scope the token to that installation explicitly.
+          owner: jkeifer
+          repositories: homebrew-cookbook
+
+      - name: Dispatch bump
         env:
-          GH_TOKEN: ${{ secrets.COOKBOOK_DISPATCH_TOKEN }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
           gh api repos/jkeifer/homebrew-cookbook/dispatches \
             -f event_type=update-tool \
             -f 'client_payload[tool]=gribe' \
-            -f "client_payload[tag]=${{ github.event.release.tag_name }}"
+            -f "client_payload[tag]=$TAG"
