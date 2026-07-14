@@ -8,7 +8,31 @@ A macOS CLI tool for transcribing audio recordings locally on Apple Silicon usin
 - Apple Silicon (M1 or later)
 - Swift 6.1+
 
-## Installation
+Apple Silicon (arm64) macOS only.
+
+### Homebrew
+
+```bash
+brew tap jkeifer/cookbook
+brew install gribe
+```
+
+### Nix
+
+Run without installing:
+
+```bash
+nix run github:jkeifer/homebrew-cookbook#gribe -- --help
+```
+
+Or add the flake to your configuration — it also provides an overlay and a
+home-manager module (`programs.gribe`) that can manage the Claude Code skill and
+gribe's config declaratively. See the
+[cookbook](https://github.com/jkeifer/homebrew-cookbook).
+
+Homebrew and Nix both install shell completions automatically.
+
+### Prebuilt binary
 
 Download the latest binary from [GitHub Releases](https://github.com/jkeifer/transgribe/releases):
 
@@ -18,7 +42,7 @@ chmod +x gribe
 cp gribe /usr/local/bin/
 ```
 
-Or build from source:
+### Build from source
 
 ```bash
 swift build -c release
@@ -129,6 +153,8 @@ Models are stored following the XDG Base Directory Specification:
 
 ## Shell completion
 
+If you installed via Homebrew or Nix, completions are already installed — skip this section. The steps below are for the prebuilt-binary and build-from-source installs.
+
 `gribe` generates completion scripts for bash, zsh, and fish via the built-in `--generate-completion-script` flag. Completions cover subcommands, model IDs, and config keys. `gribe` must be on your `PATH` — the script shells out to it for dynamic values.
 
 **zsh:**
@@ -161,22 +187,9 @@ gribe --generate-completion-script fish > ~/.config/fish/completions/gribe.fish
 
 ### nix-darwin / home-manager
 
-If you package `gribe` as a Nix derivation, install the completions in the build with `installShellFiles` so nothing is generated imperatively:
+The [cookbook flake](https://github.com/jkeifer/homebrew-cookbook) packages `gribe` with completions already installed (via `installShellFiles`). With `programs.zsh.enableCompletion = true;` (nix-darwin) — or under home-manager — the Nix profile's `share/zsh/site-functions` is on your `fpath`, so completions are picked up automatically with no manual step.
 
-```nix
-nativeBuildInputs = [ installShellFiles ];
-
-postInstall = ''
-  installShellCompletion --cmd gribe \
-    --bash <($out/bin/gribe --generate-completion-script bash) \
-    --zsh  <($out/bin/gribe --generate-completion-script zsh) \
-    --fish <($out/bin/gribe --generate-completion-script fish)
-'';
-```
-
-With `programs.zsh.enableCompletion = true;` (nix-darwin) — or `programs.zsh.enableCompletion` under home-manager — the Nix profile's `share/zsh/site-functions` is already on `fpath`, so the completions are picked up automatically.
-
-If you install the release binary without a derivation, generate the script into a completions directory and put that directory on your `fpath` (e.g. via home-manager's `home.file.".zsh/completions/_gribe"`).
+If you install the release binary without Nix, generate the script into a completions directory and put that directory on your `fpath` (e.g. via home-manager's `home.file.".zsh/completions/_gribe"`).
 
 ## Architecture
 
