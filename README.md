@@ -1,6 +1,6 @@
 # transgribe
 
-A macOS CLI tool for transcribing audio recordings locally using [WhisperKit](https://github.com/argmaxinc/WhisperKit) on Apple Silicon. All processing runs on-device via CoreML and the Apple Neural Engine — no cloud APIs, no data leaves your machine.
+A macOS CLI tool for transcribing audio recordings locally on Apple Silicon using a choice of on-device ML models: OpenAI Whisper (via [WhisperKit](https://github.com/argmaxinc/WhisperKit)) and NVIDIA Nemotron and Parakeet (via [FluidAudio](https://github.com/FluidInference/FluidAudio)). All processing runs on-device via CoreML and the Apple Neural Engine — no cloud APIs, no data leaves your machine.
 
 ## Requirements
 
@@ -29,25 +29,31 @@ cp .build/release/gribe /usr/local/bin/
 
 ```bash
 # Download a model
-gribe models download whisper-large-v3
+gribe models download parakeet-v3
+
+# Set it as your default (so you don't pass --model every time)
+gribe config set default-model parakeet-v3
 
 # Transcribe an audio file
 gribe transcribe recording.m4a
 ```
+
+`gribe transcribe` requires a model: either configure a `default-model` (as
+above) or pass `--model <id>` on each run.
 
 ## Usage
 
 ### Transcription
 
 ```bash
-gribe transcribe recording.m4a                          # Plain text output, best available model
+gribe transcribe recording.m4a                           # Plain text, using the configured default-model
 gribe transcribe recording.m4a --format json             # JSON output with segments and language
-gribe transcribe recording.mp3 --model whisper-small.en  # Use a specific model
+gribe transcribe recording.mp3 --model whisper-small.en  # Use a specific model (overrides the default)
 gribe transcribe recording.m4a --include-markup          # Keep [MUSIC], [BLANK_AUDIO], etc.
 gribe transcribe recording.m4a --no-progress             # Suppress progress bar
 gribe transcribe recording.m4a -v                        # Show status messages on stderr
 gribe transcribe recording.m4a -vv                       # Extra detail on stderr (timing, paths)
-gribe transcribe recording.m4a --language en             # Language hint (default: en)
+gribe transcribe recording.m4a --language en             # Language hint (default: auto-detect)
 ```
 
 Supported audio formats: WAV, MP3, M4A, MP4, CAF, AIFF.
@@ -57,30 +63,53 @@ Output defaults are optimized for human use on a terminal:
 - **Markup**: stripped — model annotations like `[MUSIC]` and `[BLANK_AUDIO]` are removed (use `--include-markup` to preserve)
 - **Progress**: a progress bar is shown on stderr (use `--no-progress` to suppress)
 - **Verbosity**: silent by default; `-v` adds status messages, `-vv` adds timing and path detail
+- **Language**: auto-detected by default; pass `--language <code>` to hint a specific language
 
-When no `--model` is specified, `gribe` automatically selects the highest-quality downloaded model. Progress bars are tty-aware: they use in-place overwriting on a terminal and fall back to line-based output when stderr is piped.
+The output `language` field is `null` when the engine reports no detected language. Each of these defaults can also be set persistently via `gribe config` (see [Configuration](#configuration)) — command-line flags always override the configured value. Progress bars are tty-aware: they use in-place overwriting on a terminal and fall back to line-based output when stderr is piped.
 
 ### Model management
 
 ```bash
-gribe models list                                  # Show available models, download status, and default
-gribe models download whisper-large-v3             # Download a model
-gribe models download whisper-large-v3 --force     # Re-download even if already present
-gribe models download whisper-large-v3 --no-progress  # Suppress download progress bar
+gribe models list                                  # List models with download status (marks the configured default)
+gribe models info parakeet-v3                       # Show full details for one model
+gribe models download parakeet-v3                   # Download a model
+gribe models download parakeet-v3 --force           # Re-download even if already present
+gribe models download parakeet-v3 --no-progress     # Suppress download progress bar
 gribe models remove whisper-tiny.en                # Delete a downloaded model
 gribe models path                                  # Print model storage directory
 ```
 
 ### Available models
 
-| Model ID | Size | Quality |
-|---|---|---|
-| `whisper-tiny.en` | ~153 MB | Lowest |
-| `whisper-small.en` | ~250 MB | Low |
-| `whisper-medium.en` | ~1.5 GB | Medium |
-| `whisper-large-v3` | ~626 MB | Highest |
+| Model ID | Engine | Size | Languages |
+|---|---|---|---|
+| `whisper-tiny.en` | WhisperKit (CoreML) | ~153 MB | English |
+| `whisper-small.en` | WhisperKit (CoreML) | ~250 MB | English |
+| `whisper-medium.en` | WhisperKit (CoreML) | ~1.5 GB | English |
+| `whisper-large-v3` | WhisperKit (CoreML) | ~626 MB | Multilingual |
+| `nemotron-3.5-asr` | FluidAudio (CoreML) | ~600 MB | Multilingual (40 languages) |
+| `parakeet-v2` | FluidAudio (CoreML) | ~600 MB | English |
+| `parakeet-v3` | FluidAudio (CoreML) | ~600 MB | Multilingual (25 languages) |
 
-The large-v3 model is smaller than medium because it uses a quantized CoreML variant. `gribe models list` marks the auto-selected default model.
+Run `gribe models info <id>` for a fuller description of any model. `gribe models list` marks the model set as your `default-model`.
+
+### Configuration
+
+`gribe config` stores persistent defaults (git-style) so you don't need to repeat flags. Values are written to `$XDG_CONFIG_HOME/transgribe/config` (or `~/.config/transgribe/config`).
+
+```bash
+gribe config keys                                  # List all valid keys, allowed values, and current settings
+gribe config set default-model parakeet-v3         # Model used when --model is omitted
+gribe config set default-language en               # Language hint used when --language is omitted (else auto)
+gribe config set default-format json               # Output format used when --format is omitted
+gribe config set default-include-markup true       # Keep model markup by default
+gribe config get default-model                     # Print one value
+gribe config list                                  # Show all set values
+gribe config unset default-model                   # Remove a value
+gribe config path                                  # Print the config file path
+```
+
+A command-line flag always overrides the corresponding configured default.
 
 ### Claude Code skill
 
@@ -108,7 +137,7 @@ The project is split into two targets:
 Core abstractions are protocol-based for extensibility:
 
 - `AudioSource` — provides audio as 16kHz mono WAV with temp file cleanup (file-based currently; mic/system audio planned)
-- `TranscriptionBackend` — pluggable transcription engine with progress callback (WhisperKit currently)
+- `TranscriptionBackend` — pluggable transcription engine with progress callback; a model's `TranscriptionEngine` selects the backend (WhisperKit, Nemotron, or Parakeet)
 
 ## Contributing
 
