@@ -34,23 +34,35 @@ enum SkillTemplate {
 
         Invoke `gribe` directly — the install location is handled by the user's PATH. Do not search build directories or attempt to compile from source; if `gribe` is not on PATH, tell the user to install it and stop.
 
-        Check available models:
+        Check available models and whether the user has a configured default:
 
         ```bash
         gribe models list
+        gribe config get default-model   # prints the configured default, or exits non-zero if unset
         ```
 
-        If no models are installed, default to downloading `whisper-small.en` (good balance of speed and accuracy) and mention to the user that you're doing so. Only ask which model to use if the user has shown a preference for speed or accuracy in the conversation, or if the recording is long enough that the choice meaningfully matters (rough guide: over ~20 minutes, larger models become worth the wait).
+        `gribe transcribe` requires a model — it does not auto-select one. Decide which model to use in this order of precedence:
 
-        Available models:
-        - `whisper-tiny.en` (~153 MB) — fastest, lowest accuracy
-        - `whisper-small.en` (~250 MB) — balanced default
-        - `whisper-large-v3` (~626 MB) — best accuracy, slowest
+        1. **The user's stated preference.** If they asked for a specific model, or for speed/accuracy, or the audio is a language they named, honor that by passing `--model <id>`.
+        2. **The user's configured default.** If the user hasn't expressed a preference and `gribe config get default-model` returns a value, honor it: run `gribe transcribe` WITHOUT `--model` so gribe uses the default. (If that model isn't downloaded yet, gribe fetches it on first use — mention that to the user.)
+        3. **A sensible pick.** If there's no preference and no configured default, choose one yourself, pass it with `--model`, and tell the user. Default to `whisper-small.en` (balanced English); use a multilingual model such as `parakeet-v3` or `nemotron-3.5-asr` if the audio is likely non-English, or a larger model for higher accuracy or a long recording (rough guide: over ~20 minutes, larger models become worth the wait).
 
-        Transcribe with JSON output and markup included so segment data and annotations (e.g. `[MUSIC]`) are available for the correction pass:
+        Representative models (run `gribe models list`, and `gribe models info <id>` for details, for the full set):
+        - `whisper-small.en` (~250 MB) — English, balanced default
+        - `whisper-large-v3` (~626 MB) — multilingual, best Whisper accuracy
+        - `parakeet-v3` (~600 MB) — multilingual (25 languages), fast batch
+        - `nemotron-3.5-asr` (~600 MB) — multilingual (40 languages)
+
+        If you pick a model (case 1 or 3) that isn't installed, download it first and say so:
 
         ```bash
-        gribe transcribe <audio-path> --format json --include-markup --no-progress
+        gribe models download <model-id>
+        ```
+
+        Transcribe with JSON output and markup included so segment data and annotations (e.g. `[MUSIC]`) are available for the correction pass. Pass `--model` only for cases 1 and 3; omit it to honor the configured default (case 2):
+
+        ```bash
+        gribe transcribe <audio-path> --model <model-id> --format json --include-markup --no-progress
         ```
 
         ## Gathering context
@@ -94,7 +106,7 @@ enum SkillTemplate {
         ## What this skill does not do
 
         - Real-time transcription
-        - Translation (gribe's English-only models are the default; for other languages the user needs to download multilingual models themselves)
+        - Translation (gribe transcribes in the audio's own language; for non-English audio, pick a multilingual model such as `parakeet-v3` or `nemotron-3.5-asr`)
         - Speaker diarization (gribe does not provide speaker labels; if the user needs them, say so up front)
         """
 }
