@@ -127,6 +127,57 @@ Models are stored following the XDG Base Directory Specification:
 - `$XDG_DATA_HOME/transgribe/models/` if `XDG_DATA_HOME` is set
 - `~/.local/share/transgribe/models/` otherwise
 
+## Shell completion
+
+`gribe` generates completion scripts for bash, zsh, and fish via the built-in `--generate-completion-script` flag. Completions cover subcommands, model IDs, and config keys. `gribe` must be on your `PATH` — the script shells out to it for dynamic values.
+
+**zsh:**
+
+```bash
+mkdir -p ~/.zsh/completions
+gribe --generate-completion-script zsh > ~/.zsh/completions/_gribe
+```
+
+Then make sure the directory is on your `fpath` before `compinit` in `~/.zshrc`:
+
+```zsh
+fpath=(~/.zsh/completions $fpath)
+autoload -Uz compinit && compinit
+```
+
+Reload with `exec zsh`. Homebrew users can instead write straight to `"$(brew --prefix)/share/zsh/site-functions/_gribe"`.
+
+**bash:**
+
+```bash
+gribe --generate-completion-script bash > /usr/local/etc/bash_completion.d/gribe
+```
+
+**fish:**
+
+```bash
+gribe --generate-completion-script fish > ~/.config/fish/completions/gribe.fish
+```
+
+### nix-darwin / home-manager
+
+If you package `gribe` as a Nix derivation, install the completions in the build with `installShellFiles` so nothing is generated imperatively:
+
+```nix
+nativeBuildInputs = [ installShellFiles ];
+
+postInstall = ''
+  installShellCompletion --cmd gribe \
+    --bash <($out/bin/gribe --generate-completion-script bash) \
+    --zsh  <($out/bin/gribe --generate-completion-script zsh) \
+    --fish <($out/bin/gribe --generate-completion-script fish)
+'';
+```
+
+With `programs.zsh.enableCompletion = true;` (nix-darwin) — or `programs.zsh.enableCompletion` under home-manager — the Nix profile's `share/zsh/site-functions` is already on `fpath`, so the completions are picked up automatically.
+
+If you install the release binary without a derivation, generate the script into a completions directory and put that directory on your `fpath` (e.g. via home-manager's `home.file.".zsh/completions/_gribe"`).
+
 ## Architecture
 
 The project is split into two targets:
