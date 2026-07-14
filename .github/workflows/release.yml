@@ -23,3 +23,13 @@ jobs:
         uses: softprops/action-gh-release@b4309332981a82ec1c5618f44dd2e27cc8bfbfda # v3.0.0
         with:
           files: ${{ github.workspace }}/.build/release/gribe
+
+      - name: Notify cookbook
+        if: ${{ github.event.release.tag_name != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.COOKBOOK_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/jkeifer/homebrew-cookbook/dispatches \
+            -f event_type=update-tool \
+            -f 'client_payload[tool]=gribe' \
+            -f "client_payload[tag]=${{ github.event.release.tag_name }}"
