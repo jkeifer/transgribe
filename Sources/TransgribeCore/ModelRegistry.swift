@@ -107,15 +107,46 @@ public struct ModelRegistry: Sendable {
         ),
     ]
 
-    /// Resolve the model storage directory following XDG Base Directory Specification.
+    /// Environment variable that overrides the model storage directory.
+    public static let modelsDirEnvVar = "TRANSGRIBE_MODELS_DIR"
+
+    /// Resolve the model storage directory: `TRANSGRIBE_MODELS_DIR` → `models-dir` config
+    /// → `$XDG_DATA_HOME/transgribe/models` → `~/.local/share/transgribe/models`.
     public static var modelsDirectory: URL {
-        if let xdgData = ProcessInfo.processInfo.environment["XDG_DATA_HOME"], !xdgData.isEmpty {
+        let configured = (try? Config.load())?.modelsDir
+        return resolveModelsDirectory(environment: ProcessInfo.processInfo.environment, configured: configured)
+    }
+
+    /// Pure resolution logic behind `modelsDirectory`, injectable for tests.
+    public static func resolveModelsDirectory(
+        environment: [String: String],
+        configured: String?,
+        home: URL = FileManager.default.homeDirectoryForCurrentUser
+    ) -> URL {
+        if let override = environment[modelsDirEnvVar], !override.isEmpty {
+            return expandPath(override, home: home)
+        }
+        if let configured, !configured.isEmpty {
+            return expandPath(configured, home: home)
+        }
+        if let xdgData = environment["XDG_DATA_HOME"], !xdgData.isEmpty {
             return URL(fileURLWithPath: xdgData)
                 .appendingPathComponent("transgribe")
                 .appendingPathComponent("models")
         }
-        return FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".local/share/transgribe/models")
+        return home.appendingPathComponent(".local/share/transgribe/models")
+    }
+
+    /// Expand a leading `~` to the home directory.
+    static func expandPath(_ path: String, home: URL) -> URL {
+        if path == "~" { return home }
+        if path.hasPrefix("~/") { return home.appendingPathComponent(String(path.dropFirst(2))) }
+        return URL(fileURLWithPath: path)
+    }
+
+    /// Download base handed to WhisperKit; it stores repos at `<base>/models/<org>/<repo>`.
+    public static func whisperKitDownloadBase(in modelsDirectory: URL = modelsDirectory) -> URL {
+        modelsDirectory.appendingPathComponent("whisperkit")
     }
 
     /// Look up a model by its ID.
@@ -130,16 +161,15 @@ public struct ModelRegistry: Sendable {
     public static let nemotronRepoFolder = "nemotron-multilingual"
 
     /// Engine-specific on-disk directory for a model.
-    public static func modelDirectory(for model: ModelInfo) -> URL {
+    public static func modelDirectory(for model: ModelInfo, in modelsDirectory: URL = modelsDirectory) -> URL {
         switch model.engine {
         case let .whisperKit(variant):
-            let fullName = "openai_whisper-\(variant)"
-            return FileManager.default.homeDirectoryForCurrentUser
-                .appendingPathComponent("Documents/huggingface/models/argmaxinc/whisperkit-coreml/\(fullName)")
+            whisperKitDownloadBase(in: modelsDirectory)
+                .appendingPathComponent("models/argmaxinc/whisperkit-coreml/openai_whisper-\(variant)")
         case .nemotron:
-            return modelsDirectory.appendingPathComponent(nemotronRepoFolder)
+            modelsDirectory.appendingPathComponent(nemotronRepoFolder)
         case let .parakeet(version):
-            return modelsDirectory.appendingPathComponent("parakeet-tdt-0.6b-\(version.rawValue)-coreml")
+            modelsDirectory.appendingPathComponent("parakeet-tdt-0.6b-\(version.rawValue)-coreml")
         }
     }
 

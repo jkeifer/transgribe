@@ -9,6 +9,7 @@ public struct Config: Sendable, Equatable {
         case defaultLanguage = "default-language"
         case defaultFormat = "default-format"
         case defaultIncludeMarkup = "default-include-markup"
+        case modelsDir = "models-dir"
     }
 
     private var values: [Key: String]
@@ -33,6 +34,10 @@ public struct Config: Sendable, Equatable {
 
     public var defaultIncludeMarkup: Bool? {
         values[.defaultIncludeMarkup].flatMap(Bool.init)
+    }
+
+    public var modelsDir: String? {
+        values[.modelsDir]
     }
 
     // MARK: Generic access

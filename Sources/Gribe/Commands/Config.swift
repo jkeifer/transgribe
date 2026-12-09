@@ -84,6 +84,10 @@ struct ConfigSet: ParsableCommand {
             }
         case .defaultLanguage:
             break // free-form language code / locale / "auto"
+        case .modelsDir:
+            guard value.hasPrefix("/") || value == "~" || value.hasPrefix("~/") else {
+                throw ValidationError("Invalid path '\(value)'. Use an absolute path or one starting with ~/.")
+            }
         }
     }
 }
@@ -123,6 +127,7 @@ struct ConfigKeys: ParsableCommand {
             case .defaultLanguage: "<language code | locale | auto>"
             case .defaultFormat: formats
             case .defaultIncludeMarkup: "true | false"
+            case .modelsDir: "<absolute path | ~/path>"
             }
             let current = config.value(forKey: key) ?? "(unset)"
             print("\(key.rawValue)")

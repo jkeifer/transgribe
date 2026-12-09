@@ -53,6 +53,7 @@ gribe config set default-model parakeet-v3         # Pin the default model
 gribe config set default-language en               # Pin a default language (else auto)
 gribe config set default-format json               # Default output format
 gribe config set default-include-markup true       # Keep [MUSIC] etc. by default
+gribe config set models-dir ~/models/transgribe     # Override model storage location
 gribe config get default-model
 gribe config unset default-model
 gribe config path                                  # Print the config file path
@@ -138,8 +139,10 @@ Models are stored following XDG Base Directory Specification:
 - `$XDG_DATA_HOME/transgribe/models/` if `XDG_DATA_HOME` is set
 - `~/.local/share/transgribe/models/` otherwise
 
-WhisperKit models are cached at `~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/`.
-Nemotron, Parakeet, and other FluidAudio models are cached under the XDG models dir:
+To use a different location, set `TRANSGRIBE_MODELS_DIR` or `gribe config set models-dir <path>` (absolute or `~/`-prefixed). Resolution order: `TRANSGRIBE_MODELS_DIR` → `models-dir` config → `$XDG_DATA_HOME` → `~/.local/share`.
+
+All engines store models under the models dir:
+- `.../transgribe/models/whisperkit/models/argmaxinc/whisperkit-coreml/` for WhisperKit models
 - `.../transgribe/models/nemotron-multilingual/` for Nemotron 3.5 ASR
 - `.../transgribe/models/parakeet-tdt-0.6b-v2-coreml/` for Parakeet v2
 - `.../transgribe/models/parakeet-tdt-0.6b-v3-coreml/` for Parakeet v3
