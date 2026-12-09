@@ -53,13 +53,11 @@ public actor WhisperKitBackend: TranscriptionBackend {
 
         logger.info("[whisperkit] loading model: \(variant)...\n")
 
-        let modelFolder: URL?
-
-        if ModelRegistry.status(of: modelInfo) == .downloaded {
-            modelFolder = nil
-        } else {
+        // Always pass an explicit folder: given only a variant name, WhisperKit would look in
+        // (and download to) its own default location under ~/Documents.
+        if ModelRegistry.status(of: modelInfo) != .downloaded {
             let downloader = ModelDownloader()
-            modelFolder = try await downloader.download(model: modelInfo) { fraction, status in
+            try await downloader.download(model: modelInfo) { fraction, status in
                 self.logger.progress("[whisperkit] downloading: \(status)")
                 progress?(fraction)
             }
@@ -67,8 +65,8 @@ public actor WhisperKitBackend: TranscriptionBackend {
         }
 
         let config = WhisperKitConfig(
-            model: modelFolder == nil ? variant : nil,
-            modelFolder: modelFolder?.path,
+            downloadBase: ModelRegistry.whisperKitDownloadBase(),
+            modelFolder: ModelRegistry.modelDirectory(for: modelInfo).path,
             computeOptions: ModelComputeOptions(
                 audioEncoderCompute: .cpuAndNeuralEngine,
                 textDecoderCompute: .cpuAndNeuralEngine

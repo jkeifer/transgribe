@@ -40,7 +40,8 @@ public struct ModelDownloader: Sendable {
         progress?(0.02, "0 MB of \(totalText)")
 
         let modelFolder = try await WhisperKit.download(
-            variant: variant
+            variant: variant,
+            downloadBase: ModelRegistry.whisperKitDownloadBase()
         ) { downloadProgress in
             let fraction = min(max(downloadProgress.fractionCompleted, 0), 1)
             let estimatedBytes = Int64(Double(model.estimatedBytes) * fraction)

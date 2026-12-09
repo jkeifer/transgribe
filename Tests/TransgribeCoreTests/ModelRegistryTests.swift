@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import TransgribeCore
 
@@ -114,5 +115,27 @@ struct ModelRegistryTests {
         for model in ModelRegistry.availableModels {
             #expect(!model.engineLabel.isEmpty)
         }
+    }
+
+    @Test("models directory resolution order: env > config > XDG > default")
+    func modelsDirectoryResolution() {
+        let home = URL(fileURLWithPath: "/Users/test")
+        let resolve = { (env: [String: String], configured: String?) in
+            ModelRegistry.resolveModelsDirectory(environment: env, configured: configured, home: home).path
+        }
+        #expect(resolve([:], nil) == "/Users/test/.local/share/transgribe/models")
+        #expect(resolve(["XDG_DATA_HOME": "/data"], nil) == "/data/transgribe/models")
+        #expect(resolve(["XDG_DATA_HOME": "/data"], "~/.config/transgribe/models")
+            == "/Users/test/.config/transgribe/models")
+        #expect(resolve(["XDG_DATA_HOME": "/data", "TRANSGRIBE_MODELS_DIR": "/override"], "/cfg") == "/override")
+        #expect(resolve(["TRANSGRIBE_MODELS_DIR": ""], "") == "/Users/test/.local/share/transgribe/models")
+    }
+
+    @Test("whisper model directory is under the models dir")
+    func whisperDirectory() throws {
+        let model = try #require(ModelRegistry.model(forId: "whisper-tiny.en"))
+        let base = URL(fileURLWithPath: "/models")
+        let path = ModelRegistry.modelDirectory(for: model, in: base).path
+        #expect(path == "/models/whisperkit/models/argmaxinc/whisperkit-coreml/openai_whisper-tiny.en")
     }
 }

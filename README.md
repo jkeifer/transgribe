@@ -127,6 +127,7 @@ gribe config set default-model parakeet-v3         # Model used when --model is 
 gribe config set default-language en               # Language hint used when --language is omitted (else auto)
 gribe config set default-format json               # Output format used when --format is omitted
 gribe config set default-include-markup true       # Keep model markup by default
+gribe config set models-dir ~/models/transgribe    # Override model storage location
 gribe config get default-model                     # Print one value
 gribe config list                                  # Show all set values
 gribe config unset default-model                   # Remove a value
@@ -150,6 +151,8 @@ Models are stored following the XDG Base Directory Specification:
 
 - `$XDG_DATA_HOME/transgribe/models/` if `XDG_DATA_HOME` is set
 - `~/.local/share/transgribe/models/` otherwise
+
+To use a different location, set `TRANSGRIBE_MODELS_DIR` or `gribe config set models-dir <path>` (absolute or `~/`-prefixed). Resolution order: `TRANSGRIBE_MODELS_DIR` → `models-dir` config → `$XDG_DATA_HOME` → `~/.local/share`.
 
 ## Shell completion
 
